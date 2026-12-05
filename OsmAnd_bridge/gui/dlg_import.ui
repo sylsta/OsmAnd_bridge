@@ -330,7 +330,7 @@
       <locale language="English" country="UnitedStates"/>
      </property>
      <property name="text">
-      <string>AVnotes</string>
+      <string>AV notes</string>
      </property>
     </widget>
     <widget class="QLabel" name="label_4">
