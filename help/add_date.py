@@ -7,7 +7,9 @@ from markdown.postprocessors import Postprocessor
 class GeneratedDatePostprocessor(Postprocessor):
     def run(self, text):
         now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-        footer = f"\n\n---\n\n*Page generated on: {now}*"
+        # postprocessors work on the HTML output: write HTML, not Markdown
+        footer = f"\n<hr>\n<p><small><em>Page generated on: {now}</em></small></p>"
+
         return text + footer
 
 

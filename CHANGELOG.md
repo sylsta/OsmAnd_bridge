@@ -14,11 +14,13 @@ Unreleased
 
 ### Changed
 
+- Documentation rewritten and published on Read the Docs in 9 languages (English, Arabic, Chinese, French, Greek, Italian, Portuguese, Russian, Spanish), with a contributor guide; MkDocs pinned below 2
 - The favorites layer tree group is named `Favorites` (translated, e.g. `Favoris`) instead of `favorites`; a `favorites` group from an earlier import is renamed
 ### Removed
 
 -->
 
+<!-- --8<-- [start:changelog] -->
 ## 2.4.0 - 2026-12-05
 
 ### Changed
@@ -34,6 +36,7 @@ Unreleased
 
 ### Fixed
 
+- Russian and Greek translations: waypoints and route points went to the same layer group
 - Recorded tracks stored by OsmAnd in monthly sub-folders (`tracks/rec/2026-12/`) are listed and imported
 - Track table: rows could get mixed up while filling it with sorting enabled; the size column is sorted by size
 - The project CRS is set to WGS 84 only for an empty project, no longer forced on the user's project
@@ -85,3 +88,4 @@ Unreleased
 ## 0.1.0 - 2022-06-14
 
 - first commit :)
+<!-- --8<-- [end:changelog] -->

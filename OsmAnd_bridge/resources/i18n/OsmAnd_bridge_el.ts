@@ -229,7 +229,7 @@ In rare cases, it can cause Qgis to crash.</source>
     </message>
     <message>
         <source>Waypoints</source>
-        <translation>Σημεία διαδρομής</translation>
+        <translation>Ενδιάμεσα σημεία</translation>
     </message>
     <message>
         <source>{count} AV note(s) without location in their file name, not imported: {files}</source>

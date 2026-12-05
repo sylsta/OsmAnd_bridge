@@ -1,42 +1,69 @@
-[![OSmAnd](https://img.shields.io/badge/OsmAnd-compatible-orange)](https://osmand.net/)
-[![QGIS Version](https://img.shields.io/badge/QGIS-3.x-green)](https://qgis.org)
-[![QGIS.org](https://img.shields.io/badge/QGIS.org-published-yellow)](https://plugins.qgis.org/plugins/OsmAnd_bridge/#plugin-versions)
-![license](https://img.shields.io/badge/License-GPL_v3.0-blue)
-![release](https://img.shields.io/badge/release-v2.0-purple.svg)
+---
+hide:
+  - navigation
+---
 
 # OsmAnd bridge
 
-| ![OsmAnd_logo.png](../OsmAnd_logo.png) | Import tracks, favorites, itinerary and AV notes from [OsmAnd ](https://osmand.net/)on an **Android device*** to QGIS 3.x. Data are organized by type (point/lines) and audiovisual notes (sounds, pictures and movies) are downloaded and spatialised. Geographical data are stored in a gpkg file while AV notes are stored in their original file format.<br/><br>A direct connexion can be establish with the device, or data can be taken from a copy of OsmAnd directory on an hard drive. Supposed to work natively on Linux and Windows. MacOS users needs to use macDroid (even its free version) or similar. Feel free to fork the code and/or to send feedback, especially if something goes wrong with this plugin. |
-|:---------------------------------------|:--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+![OsmAnd bridge logo](assets/OsmAnd_logo.png){ align=right width=96 }
 
-*Feel free to buy me an Iphone, if you want this plugin to support this device :)
+**OsmAnd bridge** is a QGIS plugin that brings into QGIS the data you collected in the field with
+[OsmAnd](https://osmand.net/) on an Android phone: recorded tracks, favorites, itinerary (map markers)
+and audio, video and photo notes.
 
-### Credits and acknowledgment
+The plugin reads the data straight from the phone connected by USB, or from a copy of the OsmAnd
+folder on your computer. Geographic data are saved in a single **GeoPackage** file; audio, video and
+photo notes are copied in their original format and placed on the map.
 
-  * Plugin's icon is taken from OsmAnd and licensed under Creative Commons Non-commercial No Derivative Works.  
+[Get started](quickstart.md){ .md-button .md-button--primary }
+[Install](install.md){ .md-button }
 
+## What it imports
 
-  * MTP connections under Linux are made using the mtpy package (no more maintained - if you know a recent python module for MTP, please contact me).  
-https://web.archive.org/web/20221206114334/https://github.com/ldo/mtpy/  
+| OsmAnd data | Source in the OsmAnd folder | Result in QGIS |
+|---|---|---|
+| Recorded tracks | `tracks/rec/*.gpx`, `tracks/rec/<yyyy-mm>/*.gpx` | Tracks, track points, waypoints… |
+| Favorites | `favorites/favorites.gpx`, `favorites/favorites-<group>.gpx` | One layer per favorites group |
+| Itinerary (map markers) | `itinerary.gpx` | Itinerary layers |
+| Audio, video and photo notes | `avnotes/` | Audio, video and photo point layers |
 
+See [Imported data](usage/data.md) for the details.
 
-  * MTP connections under Windows are made using the "mtp" package. (Thank you Heribert for your kindness and responsiveness in helping me to get to grips with your package ;-)  
-https://github.com/Heribert17/mtp
+## Main features
 
+- Direct connection to the phone (MTP) on Linux, Windows and macOS, or import from a local folder.
+- Automatic search of the OsmAnd data folder on the phone, whatever the storage and the OsmAnd
+  version (OsmAnd, OsmAnd+).
+- Everything in one GeoPackage, layers sorted into groups, map zoomed on the imported data.
+- Photo preview in map tips, "Open file" action for audio, video and photo notes.
+- QGIS 3.22+ and QGIS 4, interface in English, Arabic, Chinese, French, Greek, Italian, Portuguese,
+  Russian and Spanish.
 
-  * Under windows this plugin depends on the [COMTYPES](https://pypi.org/project/comtypes/) python package.
-Since it's not in the python standard library, it has to be installed. This may be done automatically with this plugin using piece of code taken from the [eqip ](https://plugins.qgis.org/plugins/eqip/#plugin-details) plugin for QGIS.
-https://github.com/automaps/eqip
+!!! note "iPhone"
+    Only OsmAnd on **Android** is supported. Feel free to lend the author an iPhone if you want
+    iOS support :)
 
+## Links
 
-  * Device connection under macOS needs macDroid to be be installed (even its free version).  
-https://www.macdroid.app/
+- Plugin page: [plugins.qgis.org](https://plugins.qgis.org/plugins/OsmAnd_bridge/)
+- Source code: [GitLab Huma-Num](https://gitlab.huma-num.fr/sthery/OsmAnd_bridge) (mirrored on
+  [GitHub](https://github.com/sylsta/OsmAnd_bridge))
+- Bug reports and feature requests: [issue tracker](https://github.com/sylsta/OsmAnd_bridge/issues)
 
+## How to cite
 
+If you use this plugin in scientific work, please cite:
 
-This plugin has been tested with QGIS 3.4x, under:  
-- GNU/Linux Debian 12 & 13 with KDE, Gnome and XFCE;  
-- Windows 11 in a VM;  
-- macOS Catalina in a VM.
+> Sylvain Théry, « OsmAnd Bridge »: a QGIS 3/4 plugin that imports tracks, favorites, itinerary and
+> AV notes from OsmAnd on Android devices. <https://doi.org/10.13140/RG.2.2.25138.16325>
 
-Please report any bug or functionality you would like to be implemented.
+## Credits
+
+- Author: Sylvain Théry, CNRS, UMR 5281 ART-Dev. Licence: GNU GPL v3.
+- The plugin icon comes from OsmAnd and is licensed under Creative Commons
+  Attribution-NonCommercial-NoDerivatives.
+- On Windows, MTP access uses the [comtypes](https://pypi.org/project/comtypes/) package, which the
+  plugin can install for you with code taken from the [eqip](https://github.com/automaps/eqip) plugin.
+- On macOS, phone access goes through [MacDroid](https://www.macdroid.app/).
+- Location of the AV notes: OpenStreetMap short links, following the
+  [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink) algorithm.

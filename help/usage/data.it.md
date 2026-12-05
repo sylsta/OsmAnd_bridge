@@ -1,0 +1,69 @@
+# Dati importati
+
+## Tracce registrate
+
+La tabella elenca i file GPX registrati da OsmAnd in `tracks/rec/`, comprese le sottocartelle mensili
+(`tracks/rec/2026-12/…`) create quando OsmAnd è impostato per archiviare le tracce per mese. Per ogni
+traccia mostra il nome del file (con la sua sottocartella), la dimensione e la data dell'ultima
+modifica. Tutte le tracce sono selezionate per impostazione predefinita.
+
+Ogni file GPX può contenere diversi tipi di oggetti. Viene creato un layer per ogni tipo non vuoto:
+
+| Contenuto GPX | Nome del layer | Gruppo |
+|---|---|---|
+| Punti di passaggio | `<file>_waypoints` | Punti di passaggio |
+| Percorsi | `<file>_routes` | Percorsi |
+| Tracce | `<file>_tracks` | Tracce |
+| Punti del percorso | `<file>_route_points` | Punti del percorso |
+| Punti della traccia | `<file>_track_points` | Punti della traccia |
+
+## Preferiti
+
+La casella **Preferiti** è disponibile quando la cartella `favorites/` contiene file di preferiti. Le
+versioni recenti di OsmAnd salvano un file per gruppo di preferiti:
+
+- `favorites.gpx`: preferiti senza gruppo;
+- `favorites-<gruppo>.gpx`: un file per gruppo, per esempio `favorites-Restaurants.gpx`;
+- `favourites.gpx`: vecchio nome, ancora letto.
+
+Ogni file è importato nei propri layer (per esempio `favorites-Restaurants_waypoints`), tutti nel gruppo
+**Preferiti**.
+
+## Itinerario
+
+`itinerary.gpx` contiene i **marcatori della mappa** di OsmAnd. I suoi layer vanno nel gruppo
+**Itinerario**. OsmAnd riscrive questo file a ogni avvio, quindi spesso è vuoto: in quel caso non viene
+creato nulla.
+
+## Note audio, video e foto
+
+La casella **Note audiovisive** è disponibile quando `avnotes/` contiene file multimediali. Sono
+importati i tipi di file riconosciuti da OsmAnd:
+
+| Tipo | Estensioni | Layer |
+|---|---|---|
+| Audio | `3gp`, `3gpp`, `3ga`, `mp3`, `m4a`, `aac`, `wav`, `ogg`, `oga`, `opus`, `amr` | Note audio |
+| Video | `mp4`, `m4v`, `mov`, `avi`, `mkv`, `webm` | Note video |
+| Foto | `jpg`, `jpeg`, `png`, `gif`, `webp`, `bmp`, `heic`, `heif`, `svg`, `tif`, `tiff` | Note fotografiche |
+
+### Posizione di una nota
+
+OsmAnd non salva la posizione nel file multimediale: la codifica nel **nome del file**, come link breve
+di OpenStreetMap (8 caratteri seguiti da `--`, precisione di circa 1-2 m). Sono letti entrambi i formati
+di nome usati da OsmAnd:
+
+| Formato | Esempio |
+|---|---|
+| Attuale: `<Tipo>_<data>_<link breve>[_<n>].<ext>` | `Photo_2026-12-05_16-55-00_xVygQgkE--.jpg` |
+| Precedente: `<link breve>.<n>.<ext>` | `xVygQgkE--.1.jpg` |
+
+Viene riconosciuta anche una descrizione aggiunta in OsmAnd davanti al nome, per esempio
+`Mon rond-point xVygQgkE--.1.jpg`. È salvata nel campo `description`; la data della nota (solo nel
+formato attuale) nel campo `date`.
+
+!!! note "Note senza posizione"
+    Una nota presa senza posizione GPS non ha link breve nel nome (per esempio
+    `Audio_2026-12-05_16-55-00.3gp`). Non può essere posizionata sulla mappa: non viene importata e un
+    avviso elenca questi file.
+
+I file multimediali sono copiati nella sottocartella `avnotes/` della cartella di destinazione.

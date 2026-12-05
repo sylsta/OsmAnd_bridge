@@ -1,61 +1,88 @@
-site_name: "OsmAnd bridge QGIS3 plugin documentation (en)"
-site_description: "OsmAnd bridge QGIS3 plugin documentation (en)"
+# OsmAnd bridge documentation — MkDocs + Material + static-i18n, published on Read the Docs.
+# Build:   python3 -m mkdocs build --strict   (or: make docs)
+# Preview: python3 -m mkdocs serve            (or: make docs-serve)
+# "python3 -m" is needed: it puts the repository root on the Python path, for help/add_date.py.
+
+site_name: "OsmAnd bridge – QGIS plugin documentation"
+site_description: "Import tracks, favorites, itinerary and AV notes from OsmAnd (Android) into QGIS"
+site_author: "Sylvain Théry – CNRS, UMR 5281 ART-Dev"
 site_url: https://osmand-bridge.readthedocs.io/
 repo_url: https://gitlab.huma-num.fr/sthery/OsmAnd_bridge
-docs_dir: help  # Spécifie explicitement le répertoire des fichiers de documentation
-
-copyright: Copyright © 2021-2025 Sylvain Théry
-
-
+repo_name: OsmAnd_bridge
+edit_uri: -/edit/main/help/
+docs_dir: help
+copyright: Copyright © 2022-2026 Sylvain Théry – GNU GPL v3
 
 theme:
   name: material
+  logo: assets/OsmAnd_logo.png
+  favicon: assets/OsmAnd_logo.png
+  icon:
+    repo: fontawesome/brands/gitlab
   palette:
-    # Palette toggle for light mode
     - media: "(prefers-color-scheme: light)"
-      primary: blue
       scheme: default
-      toggle:
-        icon: material/weather-sunny
-        name: Switch to dark mode
-    # Palette toggle for dark mode
-    - media: "(prefers-color-scheme: dark)"
-      primary: blue grey
-      scheme: slate
+      primary: blue
       toggle:
         icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue grey
+      toggle:
+        icon: material/weather-sunny
         name: Switch to light mode
-  logo:
-    assets/OsmAnd_logo.png
   features:
-    - navigation.expand
+    - content.action.edit
+    - content.code.copy
+    - content.tabs.link
+    - navigation.footer
     - navigation.indexes
     - navigation.sections
-    - navigation.tabs
+    - navigation.top
+    - search.highlight
     - toc.follow
-    - toc.integrate
+
+nav:
+  - Home: index.md
+  - Installation: install.md
+  - Quick start: quickstart.md
+  - User guide:
+      - Importing data: usage/import.md
+      - Imported data: usage/data.md
+      - Result in QGIS: usage/result.md
+      - Menu and settings: usage/settings.md
+  - Troubleshooting: troubleshooting.md
+  - Changelog: changelog.md
+  - Contributing: contributing.md
 
 extra:
   social:
     - icon: fontawesome/brands/gitlab
       link: https://gitlab.huma-num.fr/sthery/OsmAnd_bridge
-      name: mkdocs-static-i18n on Github
-nav:
-  - Home: index.md
-  - Install: install/index.md
-  - Usage: usage/index.md
-  - Changelog: CHANGELOG.md
+      name: Source code (GitLab Huma-Num)
+    - icon: fontawesome/brands/github
+      link: https://github.com/sylsta/OsmAnd_bridge
+      name: GitHub mirror and issue tracker
 
 markdown_extensions:
   - admonition
   - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
   - pymdownx.highlight:
       anchor_linenums: true
   - pymdownx.superfences
-  - pymdownx.tasklist:
-      custom_checkbox: true
   - pymdownx.tabbed:
       alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
@@ -64,32 +91,143 @@ markdown_extensions:
 plugins:
   - search
   - i18n:
+      docs_structure: suffix
       fallback_to_default: true
-#    docs_structure: suffix
+      reconfigure_material: true
+      reconfigure_search: true
       languages:
-          - locale: en
-            default: true
-            name: English
-            build: true
-          - locale: fr
-            name: Français
-            build: true
-            site_name: "Documentation du plugin OsmAnd bridge pour QGIS (fr)"
-            site_description: "Documentation du plugin OsmAnd bridge pour QGIS (fr)"
-            theme:
-              palette:
-              # Palette toggle for light mode
-                - media: "(prefers-color-scheme: light)"
-                  primary: red
-                  scheme: default
-                # Palette toggle for dark mode
-                - media: "(prefers-color-scheme: dark)"
-                  primary: pink
-                  scheme: slate
-            nav_translations:
-                Home: Accueil
-                Install: Installation
-                Usage: Utilisation
-          - locale: "null"
-            name: Help translating
-            fixed_link: https://crowdin.com/project/osmand-bridge
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: fr
+          name: Français
+          build: true
+          site_name: "OsmAnd bridge – documentation de l'extension QGIS"
+          nav_translations:
+            Home: Accueil
+            Installation: Installation
+            Quick start: Prise en main
+            User guide: Guide d'utilisation
+            Importing data: Importer les données
+            Imported data: Données importées
+            Result in QGIS: Résultat dans QGIS
+            Menu and settings: Menu et réglages
+            Troubleshooting: Dépannage
+            Changelog: Historique des versions
+            Contributing: Contribuer
+        - locale: es
+          name: Español
+          build: true
+          site_name: "OsmAnd bridge – documentación del complemento de QGIS"
+          nav_translations:
+            Home: Inicio
+            Installation: Instalación
+            Quick start: Primeros pasos
+            User guide: Guía de uso
+            Importing data: Importar datos
+            Imported data: Datos importados
+            Result in QGIS: Resultado en QGIS
+            Menu and settings: Menú y configuración
+            Troubleshooting: Solución de problemas
+            Changelog: Historial de versiones
+            Contributing: Contribuir
+        - locale: it
+          name: Italiano
+          build: true
+          site_name: "OsmAnd bridge – documentazione del plugin QGIS"
+          nav_translations:
+            Home: Home
+            Installation: Installazione
+            Quick start: Guida rapida
+            User guide: Guida all'uso
+            Importing data: Importare i dati
+            Imported data: Dati importati
+            Result in QGIS: Risultato in QGIS
+            Menu and settings: Menu e impostazioni
+            Troubleshooting: Risoluzione dei problemi
+            Changelog: Cronologia delle versioni
+            Contributing: Contribuire
+        - locale: pt
+          name: Português
+          build: true
+          site_name: "OsmAnd bridge – documentação do plugin QGIS"
+          nav_translations:
+            Home: Início
+            Installation: Instalação
+            Quick start: Primeiros passos
+            User guide: Guia de utilização
+            Importing data: Importar dados
+            Imported data: Dados importados
+            Result in QGIS: Resultado no QGIS
+            Menu and settings: Menu e definições
+            Troubleshooting: Resolução de problemas
+            Changelog: Histórico de versões
+            Contributing: Contribuir
+        - locale: ar
+          name: العربية
+          build: true
+          site_name: "OsmAnd bridge – توثيق إضافة QGIS"
+          nav_translations:
+            Home: الرئيسية
+            Installation: التثبيت
+            Quick start: البدء السريع
+            User guide: دليل الاستخدام
+            Importing data: استيراد البيانات
+            Imported data: البيانات المستوردة
+            Result in QGIS: النتيجة في QGIS
+            Menu and settings: القائمة والإعدادات
+            Troubleshooting: حل المشكلات
+            Changelog: سجل الإصدارات
+            Contributing: المساهمة
+        - locale: el
+          name: Ελληνικά
+          build: true
+          site_name: "OsmAnd bridge – τεκμηρίωση του πρόσθετου QGIS"
+          nav_translations:
+            Home: Αρχική
+            Installation: Εγκατάσταση
+            Quick start: Γρήγορη εκκίνηση
+            User guide: Οδηγός χρήσης
+            Importing data: Εισαγωγή δεδομένων
+            Imported data: Εισαγόμενα δεδομένα
+            Result in QGIS: Αποτέλεσμα στο QGIS
+            Menu and settings: Μενού και ρυθμίσεις
+            Troubleshooting: Αντιμετώπιση προβλημάτων
+            Changelog: Ιστορικό εκδόσεων
+            Contributing: Συνεισφορά
+        - locale: ru
+          name: Русский
+          build: true
+          site_name: "OsmAnd bridge – документация модуля QGIS"
+          nav_translations:
+            Home: Главная
+            Installation: Установка
+            Quick start: Быстрый старт
+            User guide: Руководство пользователя
+            Importing data: Импорт данных
+            Imported data: Импортируемые данные
+            Result in QGIS: Результат в QGIS
+            Menu and settings: Меню и настройки
+            Troubleshooting: Устранение неполадок
+            Changelog: История версий
+            Contributing: Участие в разработке
+        - locale: zh
+          name: 中文
+          build: true
+          site_name: "OsmAnd bridge – QGIS 插件文档"
+          nav_translations:
+            Home: 首页
+            Installation: 安装
+            Quick start: 快速入门
+            User guide: 使用指南
+            Importing data: 导入数据
+            Imported data: 导入的数据
+            Result in QGIS: QGIS 中的结果
+            Menu and settings: 菜单与设置
+            Troubleshooting: 故障排除
+            Changelog: 版本历史
+            Contributing: 参与贡献
+        - locale: "null"
+          name: Help translating
+          fixed_link: https://crowdin.com/project/osmand-bridge

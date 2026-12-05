@@ -71,6 +71,25 @@ test:qgis:
     reports:
       junit: junit/test-results.xml
 
+docs:
+  stage: test
+  image: python:3.12
+  <<: *rules_mr_main_tags
+  needs: []
+  # Read the Docs builds and publishes the documentation; this job only checks that it builds
+  # without warning (broken link, missing page...). Not blocking while the build settles.
+  allow_failure: true
+  cache:
+    paths:
+      - .cache/pip
+  script:
+    - python -m pip install -U -r requirements/documentation.txt
+    - python -m mkdocs build --strict
+  artifacts:
+    paths:
+      - site/
+    expire_in: 1 week
+
 # -- Package and release ----------------------------------------------------
 package:
   stage: package
