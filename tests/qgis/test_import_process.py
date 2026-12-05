@@ -69,6 +69,19 @@ class TestImportGpx(unittest.TestCase):
         self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
         self.assertIsNotNone(QgsProject.instance().layerTreeRoot().findGroup("favorites"))
 
+    def test_import_favorites_group(self):
+        """A favorites group file (favorites-<group>.gpx) also goes to the 'favorites' group."""
+        gpx = DIR_OSMAND_FILES / "favorites" / "favorites-Restaurants.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
+
+        layer = QgsVectorLayer(f"{self.dest_gpkg}|layername=favorites-Restaurants_waypoints", "fav", "ogr")
+        self.assertTrue(layer.isValid())
+        self.assertEqual(layer.featureCount(), 2)
+
+        group = QgsProject.instance().layerTreeRoot().findGroup("favorites")
+        self.assertIsNotNone(group)
+        self.assertIsNone(QgsProject.instance().layerTreeRoot().findGroup("Waypoints"))
+
     def test_missing_file(self):
         """A missing file imports nothing and does not raise."""
         result = import_gpx_track_file(self.plugin, str(DIR_OSMAND_FILES / "does_not_exist.gpx"))

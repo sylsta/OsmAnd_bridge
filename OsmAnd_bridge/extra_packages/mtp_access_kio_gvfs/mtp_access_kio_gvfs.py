@@ -29,6 +29,7 @@ Usage example::
 import os
 import shutil
 import subprocess
+import time
 from pathlib import Path
 
 # ---------------------------------------------------------------------------
@@ -110,6 +111,55 @@ def _kio_is_dir(kio_path: str) -> bool:
                 except ValueError:
                     pass
     return False
+
+
+# Month abbreviations printed by Qt::TextDate (always English, whatever the locale)
+_QT_TEXTDATE_MONTHS = {
+    m: i for i, m in enumerate(("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"), 1)
+}
+
+
+def _parse_qt_text_date(value: str) -> float | None:
+    """Parse a date printed with Qt::TextDate, e.g. ``Sat Dec 5 16:55:00 2026``.
+
+    Args:
+        value: date string (local time); a trailing time zone is ignored.
+
+    Returns:
+        POSIX timestamp, or ``None`` if the string cannot be parsed.
+    """
+    parts = value.split()
+    for i, part in enumerate(parts):
+        if part[:3] in _QT_TEXTDATE_MONTHS and i + 3 < len(parts):
+            try:
+                day = int(parts[i + 1])
+                hour, minute, second = (int(x) for x in parts[i + 2].split(":"))
+                year = int(parts[i + 3])
+                return time.mktime((year, _QT_TEXTDATE_MONTHS[part[:3]], day, hour, minute, second, 0, 0, -1))
+            except (ValueError, OverflowError):
+                return None
+    return None
+
+
+def _kio_mtime(kio_path: str) -> float | None:
+    """Return the modification time of a KIO MTP path.
+
+    Uses ``kioclient5 stat`` and its ``MODIFICATION_TIME`` line, printed with
+    Qt::TextDate (e.g. ``MODIFICATION_TIME     Sat Dec 5 16:55:00 2026``).
+
+    Args:
+        kio_path: KIO URI without trailing slash.
+
+    Returns:
+        POSIX timestamp, or ``None`` if unknown.
+    """
+    result = subprocess.run(["kioclient5", "stat", kio_path], capture_output=True, text=True)
+    if result.returncode != 0:
+        return None
+    for line in result.stdout.splitlines():
+        if line.startswith("MODIFICATION_TIME"):
+            return _parse_qt_text_date(line[len("MODIFICATION_TIME") :].strip())
+    return None
 
 
 def _kio_copy_into(src_kio: str, dst_local: Path) -> None:
@@ -194,6 +244,30 @@ def _gio_is_dir(uri: str) -> bool:
             except ValueError:
                 pass
     return False
+
+
+def _gio_mtime(uri: str) -> float | None:
+    """Return the modification time of a gvfs URI.
+
+    Uses ``gio info -a time::modified`` (seconds since the epoch).
+
+    Args:
+        uri: gvfs URI of the file.
+
+    Returns:
+        POSIX timestamp, or ``None`` if unknown.
+    """
+    result = subprocess.run(["gio", "info", "-a", "time::modified", uri], capture_output=True, text=True)
+    if result.returncode != 0:
+        return None
+    for line in result.stdout.splitlines():
+        line = line.strip()
+        if line.startswith("time::modified:"):
+            try:
+                return float(line.split(":", 3)[-1].strip())
+            except ValueError:
+                return None
+    return None
 
 
 def _gio_copy_into(src_uri: str, dst_local: Path) -> None:
@@ -617,6 +691,25 @@ class MTPClient:
         except OSError as exc:
             print(f"[MTPClient] Cannot list {full_path}: {exc}")
             return []
+
+    def get_modification_time(self, device: str, path: str) -> float | None:
+        """Return the modification time of a file on an MTP device.
+
+        Args:
+            device: Device identifier. For gvfs this is a ``mtp://`` URI or a mount point.
+            path:   Relative path of the file on the device.
+
+        Returns:
+            POSIX timestamp, or ``None`` if unknown (missing file, unsupported...).
+        """
+        try:
+            if self.backend == "kio":
+                return _kio_mtime(f"mtp:/{device}/{path}")
+            if device.startswith("mtp://"):
+                return _gio_mtime(device.rstrip("/") + "/" + path)
+            return os.stat(Path(device) / path).st_mtime
+        except (OSError, subprocess.SubprocessError):
+            return None
 
     # ------------------------------------------------------------------
     # Copy: device → host

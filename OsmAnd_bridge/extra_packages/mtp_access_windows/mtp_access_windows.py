@@ -12,6 +12,7 @@ Public API (same as mtp_access_kio_gvfs.MTPClient):
     client.list_folder('Pixel 9', '')               -> ['Internal storage']
     client.list_folder('Pixel 9', 'Internal storage/DCIM') -> [...]
     client.copy_from_device_to_exact('Pixel 9', 'Internal storage/...', r'C:\\tmp\\...')
+    client.get_modification_time('Pixel 9', 'Internal storage/.../itinerary.gpx') -> 1764950100.0
 """
 
 import ctypes
@@ -48,6 +49,7 @@ WPD_DEVICE_OBJECT_ID = "DEVICE"
 _FMTID_OBJECT = GUID("{EF6B490D-5CD8-437A-AFFC-DA8B60EE4A3C}")
 WPD_OBJECT_NAME_PID = 4
 WPD_OBJECT_CONTENT_TYPE_PID = 7
+WPD_OBJECT_DATE_MODIFIED_PID = 19
 WPD_CONTENT_TYPE_FOLDER = GUID("{27E2E392-A111-48E0-AB0C-E17705A05F85}")
 WPD_CONTENT_TYPE_FUNCTIONAL = GUID("{99ED0160-17FF-4C44-9D98-1D7A6F941921}")
 _FMTID_RESOURCE = GUID("{E81E79BE-34F0-41BF-B53F-F1A06AE87842}")
@@ -264,6 +266,57 @@ def _obj_is_folder(properties, oid: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# Modification date: IPortableDeviceValues.GetValue via vtable
+# Vtable after IUnknown: 3=GetCount, 4=GetAt, 5=SetValue, 6=GetValue, ...
+# WPD_OBJECT_DATE_MODIFIED is a VT_DATE PROPVARIANT (VT_FILETIME also handled).
+# ---------------------------------------------------------------------------
+VT_DATE = 7
+VT_FILETIME = 64
+_OLE_DATE_UNIX_EPOCH = 25569.0  # days between 1899-12-30 and 1970-01-01
+_FILETIME_UNIX_EPOCH = 11644473600  # seconds between 1601-01-01 and 1970-01-01
+
+
+class _PROPVARIANT(ctypes.Structure):
+    """Minimal PROPVARIANT: type tag, 3 reserved words, 16-byte value union."""
+
+    _fields_ = [
+        ("vt", ctypes.c_ushort),
+        ("reserved1", ctypes.c_ushort),
+        ("reserved2", ctypes.c_ushort),
+        ("reserved3", ctypes.c_ushort),
+        ("data", ctypes.c_ubyte * 16),
+    ]
+
+
+def _obj_modified(properties, oid: str):
+    """Return the modification time of object *oid* as a POSIX timestamp, or None."""
+    values = None
+    try:
+        values = properties.GetValues(oid, None)
+        addr = ctypes.cast(values, ctypes.c_void_p).value
+        fn = _vtbl_fn(addr, 6, ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_PROPVARIANT))
+        pk = _pk(_FMTID_OBJECT, WPD_OBJECT_DATE_MODIFIED_PID)
+        pv = _PROPVARIANT()
+        hr = fn(addr, ctypes.cast(ctypes.addressof(pk), ctypes.c_void_p), byref(pv))
+        if hr != 0:
+            return None
+        try:
+            raw = bytes(pv.data[:8])
+            if pv.vt == VT_DATE:
+                ole_date = ctypes.c_double.from_buffer_copy(raw).value
+                return (ole_date - _OLE_DATE_UNIX_EPOCH) * 86400.0
+            if pv.vt == VT_FILETIME:
+                return int.from_bytes(raw, "little") / 1e7 - _FILETIME_UNIX_EPOCH
+            return None
+        finally:
+            ctypes.windll.ole32.PropVariantClear(byref(pv))
+    except (COMError, OSError, ValueError):
+        return None
+    finally:
+        del values  # release IPortableDeviceValues
+
+
+# ---------------------------------------------------------------------------
 # _WPDDevice  — wraps one open device connection
 # ---------------------------------------------------------------------------
 class _WPDDevice:
@@ -335,6 +388,17 @@ class _WPDDevice:
         if res is None or not res[1]:
             return []
         return [name for _, name, _ in self._children(res[0])]
+
+    def get_modification_time(self, path: str):
+        """Return the modification time of *path* as a POSIX timestamp, or None."""
+        res = self._resolve(path)
+        if res is None:
+            return None
+        properties = self._content.Properties()  # local — released on return
+        try:
+            return _obj_modified(properties, res[0])
+        finally:
+            del properties
 
     # ------------------------------------------------------------------
     # Download
@@ -413,6 +477,13 @@ class MTPClient:
 
     def list_folder(self, device: str, path: str) -> list:
         return self._dev(device).list_folder(path)
+
+    def get_modification_time(self, device: str, path: str):
+        """Return the modification time of a file on the device (POSIX timestamp), or None."""
+        try:
+            return self._dev(device).get_modification_time(path)
+        except (COMError, OSError, KeyError):
+            return None
 
     def copy_from_device(self, device: str, src_path: str, dst_local: str):
         self.copy_from_device_to_exact(device, src_path, str(Path(dst_local) / Path(src_path).name))

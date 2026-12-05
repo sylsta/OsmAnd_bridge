@@ -45,7 +45,7 @@ Il prend en charge quatre types de données :
 | Type | Fichier source dans OsmAnd | Couches créées dans QGIS |
 |---|---|---|
 | **Traces GPX** | `tracks/rec/*.gpx` | Waypoints, Routes, Traces, Points de route, Points de trace |
-| **Favoris** | `favorites/favorites.gpx` | Même structure que les traces GPX |
+| **Favoris** | `favorites/favorites.gpx`, `favorites/favorites-<groupe>.gpx` | Un fichier par groupe de favoris, même structure que les traces GPX |
 | **Itinéraire** | `itinerary.gpx` | Même structure que les traces GPX |
 | **Notes AV** | `avnotes/*.3gp / .mp3 / .mp4 / .jpg / .tif` | Notes audio, Notes vidéo, Notes photo |
 
@@ -157,16 +157,17 @@ Deux boutons sont disponibles :
 
 > **Important :** L'opération de copie depuis un appareil peut prendre **plusieurs minutes**, en particulier sous Linux. QGIS peut sembler bloqué pendant cette période ; c'est normal.
 
-Le plugin recherche les fichiers OsmAnd dans les emplacements suivants sur l'appareil :
+Le plugin recherche le dossier de données d'OsmAnd sur chaque espace de stockage de l'appareil (mémoire interne, carte SD…), dans les dossiers des applications :
 
 ```
-/Android/data/net.osmand/files
-/Android/data/net.osmand.plus/files
-/Android/media/net.osmand/files
-/Android/media/net.osmand.plus/files
-/Android/obb/net.osmand/files
-/Android/obb/net.osmand.plus/files
+Android/data/net.osmand*/files
+Android/media/net.osmand*/files
+Android/obb/net.osmand*/files
 ```
+
+Toutes les variantes d'OsmAnd sont reconnues (`net.osmand`, `net.osmand.plus`…). Un dossier n'est retenu que s'il contient `itinerary.gpx` : OsmAnd réécrit ce fichier à chaque démarrage dans son dossier de données actif, même sans marqueur de carte.
+
+Si plusieurs dossiers sont trouvés (par exemple après un changement de dossier de stockage dans OsmAnd, ou avec OsmAnd et OsmAnd+ installés), une liste s'affiche avec, pour chacun, son chemin, ce qu'il contient et la date de sa dernière utilisation (date de modification de `itinerary.gpx`). Le dossier utilisé le plus récemment est présélectionné. Choisissez le dossier à importer, ou annulez.
 
 Une fois la copie effectuée, le tableau des traces et les cases à cocher se remplissent automatiquement, exactement comme pour un répertoire local.
 
@@ -205,7 +206,9 @@ Pour chaque trace GPX, le plugin extrait les sous-couches non vides parmi :
 
 ### 5.2 Favoris
 
-La case **Favorites** est activée automatiquement si le fichier `favorites/favorites.gpx` est présent dans le répertoire source. Elle est cochée par défaut.
+La case **Favorites** est activée automatiquement si le dossier `favorites/` du répertoire source contient au moins un fichier de favoris. Elle est cochée par défaut.
+
+Les versions récentes d'OsmAnd enregistrent un fichier par groupe de favoris : `favorites.gpx` pour les favoris sans groupe, et `favorites-<groupe>.gpx` pour chaque groupe (l'ancien nom `favourites.gpx` est aussi reconnu). Tous ces fichiers sont importés, chacun dans sa propre couche (par exemple `favorites-Restaurants_waypoints`).
 
 Les favoris sont importés avec la même structure de sous-couches que les traces GPX et regroupés sous le groupe **favorites**.
 

@@ -27,9 +27,13 @@ Unreleased
 - New settings page in the QGIS options dialog (Plugins menu > OsmAnd bridge > Settings)
 - Tooling: ruff and pre-commit, unit tests with pytest, packaging with qgis-plugin-ci, GitLab CI jobs
 - Search of the OsmAnd folder on the device: same logic on Linux, Windows and macOS; every `net.osmand*` app folder under Android/data, media and obb is checked, and the one holding the most user data (tracks, favorites, AV notes, itinerary) is used
+- A device folder is taken as OsmAnd's data folder only if it holds `itinerary.gpx`, which OsmAnd writes there at every start-up
+- When several OsmAnd folders are found, they are sorted by the modification date of their `itinerary.gpx` (rewritten by OsmAnd at every start-up): the most recently used folder comes first and is preselected; the date is shown in the list
+- When several OsmAnd folders are found on the device, a list shows each path and what it holds, the best one preselected, so the user picks the folder to import from
 
 ### Fixed
 
+- Favorites: every favorites file is imported (`favorites.gpx` and the `favorites-<group>.gpx` files written by recent OsmAnd versions, one per group), not only `favorites.gpx`
 - Device search no longer picks the first OsmAnd folder found (e.g. old leftovers in Android/data, or a folder holding only voice files) instead of the one in use
 - AV notes: wrong coordinates when a file name has no suffix after the short code, and wrong zoom level
 - Track import progress bar is sized on the number of selected tracks

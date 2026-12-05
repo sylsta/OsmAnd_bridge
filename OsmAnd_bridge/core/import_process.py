@@ -42,6 +42,7 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QVariant
 
 from ..__about__ import DIR_PLUGIN_ROOT
+from .favorites import is_favorites_file_name
 from .shortcode import decode_short_code
 
 SVG_MARKERS_DIR = DIR_PLUGIN_ROOT / "resources" / "svg_markers"
@@ -229,7 +230,7 @@ def import_gpx_track_file(self: object, filename: str) -> bool:
                 self.extent.combineExtentWith(new_sublayer.extent())
 
                 # put into a group layer
-                if prefix == "favorites":
+                if is_favorites_file_name(pathlib.Path(filename).name):
                     move_to_group(new_sublayer, self.tr("favorites"))
                 elif prefix == "itinerary":
                     move_to_group(new_sublayer, self.tr("Itinerary"))

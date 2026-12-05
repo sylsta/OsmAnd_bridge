@@ -48,6 +48,7 @@ from qgis.PyQt.QtWidgets import QAction, QApplication, QMessageBox, QProgressBar
 
 # project
 from .__about__ import DIR_PLUGIN_ROOT, __icon_path__, __title__, __uri_documentation__, __version__
+from .core.favorites import find_favorites_files
 from .core.geopackage import create_empty_gpkg_layer
 from .core.import_process import import_avnotes, import_gpx_track_file, move_to_group
 from .gui.dlg_import import OsmAndBridgeImportDialog
@@ -299,13 +300,14 @@ class OsmAndBridge:
             os.makedirs(f"{self.dlg_import.QgsFW_dest_path.filePath()}/avnotes", exist_ok=True)
             import_avnotes(self, f"{self.osmand_root_path}/avnotes/")
 
-        # favorites gpx file
+        # favorites gpx files: one per favorites group (favorites.gpx, favorites-<group>.gpx...)
         if self.dlg_import.cB_favorites.isChecked():
-            file = "favorites/favorites.gpx"
-            self.log(message=self.tr(f"Importing favorites ({file})"), log_level=Qgis.Info, push=True)
-            if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}"):
-                self._push_error(self.tr(f"Something went wrong while importing favorites ({file})"))
-                return
+            for favorites_file in find_favorites_files(self.osmand_root_path):
+                file = f"favorites/{favorites_file.name}"
+                self.log(message=self.tr(f"Importing favorites ({file})"), log_level=Qgis.Info, push=True)
+                if not import_gpx_track_file(self, str(favorites_file)):
+                    self._push_error(self.tr(f"Something went wrong while importing favorites ({file})"))
+                    return
         PlgLogger.clear_message_bar()
 
         # itinerary gpx file

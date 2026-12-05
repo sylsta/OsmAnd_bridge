@@ -39,6 +39,7 @@ from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDialogButtonBox,
+    QInputDialog,
     QLabel,
     QMessageBox,
     QPushButton,
@@ -49,7 +50,8 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ..__about__ import DIR_PLUGIN_ROOT
-from ..core.osmand_locator import find_osmand_candidates
+from ..core.favorites import find_favorites_files
+from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
 from ..toolbelt.msgbox import msgbox_setting
 from ..toolbelt.preferences import PlgOptionsManager
 
@@ -524,7 +526,10 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             if selected_device is None:
                 selected_device = self.cBdeviceList.currentText()
 
-            candidates = find_osmand_candidates(lambda path: client.list_folder(selected_device, path))
+            candidates = find_osmand_candidates(
+                lambda path: client.list_folder(selected_device, path),
+                lambda path: client.get_modification_time(selected_device, path),
+            )
             self._log_osmand_candidates(log_prefix, candidates)
 
             if not candidates:
@@ -543,7 +548,14 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 msg.exec()
                 return
 
-            osmand_root_on_device = candidates[0].path
+            candidate = self._choose_osmand_candidate(candidates, self.cBdeviceList.currentText())
+            if candidate is None:  # cancelled by the user
+                QgsMessageLog.logMessage(
+                    f"{log_prefix}: OsmAnd folder choice cancelled", self.plugin_name, level=Qgis.Info
+                )
+                return
+            osmand_root_on_device = candidate.path
+            QgsMessageLog.logMessage(f"{log_prefix}: using {osmand_root_on_device}", self.plugin_name, level=Qgis.Info)
 
             # Copy each OsmAnd item to the exact local path expected by
             # osmand_root_path_changed:
@@ -571,7 +583,10 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             device_name = self.cBdeviceList.currentText()
             mount_point = os.path.join(os.path.expanduser("~"), ".AFTVolumes", device_name)
 
-            candidates = find_osmand_candidates(lambda path: os.listdir(os.path.join(mount_point, path)))
+            candidates = find_osmand_candidates(
+                lambda path: os.listdir(os.path.join(mount_point, path)),
+                lambda path: os.path.getmtime(os.path.join(mount_point, path)),
+            )
             self._log_osmand_candidates("macOS MacDroid", candidates)
 
             if not candidates:
@@ -589,7 +604,14 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 msg.exec()
                 return
 
-            tmp_dir_name = os.path.join(mount_point, candidates[0].path)
+            candidate = self._choose_osmand_candidate(candidates, device_name)
+            if candidate is None:  # cancelled by the user
+                QgsMessageLog.logMessage(
+                    "macOS MacDroid: OsmAnd folder choice cancelled", self.plugin_name, level=Qgis.Info
+                )
+                return
+            QgsMessageLog.logMessage(f"macOS MacDroid: using {candidate.path}", self.plugin_name, level=Qgis.Info)
+            tmp_dir_name = os.path.join(mount_point, candidate.path)
 
         self.QgsFW_osmand_root_path.setFilePath(tmp_dir_name)
         QGuiApplication.restoreOverrideCursor()
@@ -600,17 +622,57 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             QgsMessageLog.logMessage(f"{log_prefix}: no OsmAnd data folder found", self.plugin_name, level=Qgis.Warning)
             return
         for candidate in candidates:
+            date = format_modification_time(candidate.itinerary_modified, "%Y-%m-%d %H:%M:%S")
             QgsMessageLog.logMessage(
-                f"{log_prefix}: OsmAnd data found at {candidate.path} ({', '.join(candidate.markers)})",
+                f"{log_prefix}: OsmAnd data found at {candidate.path} ({', '.join(candidate.markers)})"
+                + (f", itinerary.gpx modified on {date}" if date else ""),
                 self.plugin_name,
                 level=Qgis.Info,
             )
-        if len(candidates) > 1:
-            QgsMessageLog.logMessage(
-                f"{log_prefix}: {len(candidates)} OsmAnd data folders found, using {candidates[0].path}",
-                self.plugin_name,
-                level=Qgis.Warning,
-            )
+
+    def _choose_osmand_candidate(self, candidates: list, device_name: str):
+        """Return the OsmAnd data folder to import from.
+
+        With a single candidate, it is returned right away. With several, the
+        user picks one in a list showing each path and what it holds; the best
+        candidate (first one) is preselected.
+
+        :param candidates: OsmandCandidate list, best first (not empty)
+        :param device_name: device name shown to the user
+        :return: the chosen candidate, or None if the user cancelled
+        """
+        if len(candidates) == 1:
+            return candidates[0]
+
+        marker_labels = {
+            "tracks": self.tr("tracks"),
+            "favorites": self.tr("favorites"),
+            "avnotes": self.tr("AV notes"),
+            "itinerary.gpx": self.tr("itinerary"),
+        }
+        # itinerary.gpx is rewritten by OsmAnd at every start-up: its date is the last use
+        items = [describe_candidate(c, marker_labels, self.tr("last used")) for c in candidates]
+
+        # the wait cursor would hide that the plugin is waiting for the user
+        QGuiApplication.restoreOverrideCursor()
+        item, ok = QInputDialog.getItem(
+            self,
+            self.tr("Several OsmAnd folders found"),
+            self.tr("Several OsmAnd data folders were found on {device}.\nChoose the one to import from:").format(
+                device=device_name
+            ),
+            items,
+            0,  # most recently used folder (or best candidate) preselected
+            False,  # not editable
+        )
+        if not ok:
+            return None
+
+        try:  # Qt6
+            QGuiApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
+        except AttributeError:  # Qt5
+            QGuiApplication.setOverrideCursor(Qt.WaitCursor)
+        return candidates[items.index(item)]
 
     # ------------------------------------------------------------------
     # UI helpers
@@ -724,13 +786,17 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             except Exception:
                 QgsMessageLog.logMessage(self.tr("No gpx file to import."), self.plugin_name, level=Qgis.Warning)
 
-            # Favorites checkbox — file is under favorites/favorites.gpx
-            try:
-                with open(f"{self.QgsFW_osmand_root_path.filePath()}/favorites/favorites.gpx"):
-                    QgsMessageLog.logMessage(self.tr("Found favorites.gpx."), self.plugin_name, level=Qgis.Info)
-                    self.cB_favorites.setEnabled(True)
-                    self.cB_favorites.setChecked(True)
-            except IOError:
+            # Favorites checkbox — one file per favorites group under favorites/
+            favorites_files = find_favorites_files(self.QgsFW_osmand_root_path.filePath())
+            if favorites_files:
+                QgsMessageLog.logMessage(
+                    f"Found {len(favorites_files)} favorites file(s): {', '.join(f.name for f in favorites_files)}",
+                    self.plugin_name,
+                    level=Qgis.Info,
+                )
+                self.cB_favorites.setEnabled(True)
+                self.cB_favorites.setChecked(True)
+            else:
                 QgsMessageLog.logMessage(self.tr("No favorites found."), self.plugin_name, level=Qgis.Warning)
                 self.cB_favorites.setEnabled(False)
                 self.cB_favorites.setChecked(False)
