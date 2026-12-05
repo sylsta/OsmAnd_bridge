@@ -193,7 +193,13 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             self.tW_tracks.setSizeAdjustPolicy(QtWidgets.QAbstractScrollArea.SizeAdjustPolicy.AdjustToContents)
         except AttributeError:  # Qt5
             self.tW_tracks.setSizeAdjustPolicy(QtWidgets.QAbstractScrollArea.AdjustToContents)
+        # a click selects the whole row: the import reads the selected rows
+        try:  # Qt6
+            self.tW_tracks.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectionBehavior.SelectRows)
+        except AttributeError:  # Qt5
+            self.tW_tracks.setSelectionBehavior(QtWidgets.QAbstractItemView.SelectRows)
         self.tW_tracks.selectionModel().selectionChanged.connect(self.enable_ok_button)
+        self.tW_tracks.selectionModel().selectionChanged.connect(self.update_selection_buttons)
 
         # Input and output path widgets
         self.QgsFW_osmand_root_path.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
@@ -801,6 +807,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.cBdeviceList.clear()
         self.tW_tracks.clearContents()
         self.tW_tracks.setRowCount(0)
+        self.update_selection_buttons()
         self.QgsFW_osmand_root_path.setFilePath("")
         self.release_device_files()
         for item in [self.cB_itinerary, self.cB_favorites, self.cB_AVnotes]:
@@ -840,6 +847,13 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         except subprocess.CalledProcessError:
             QgsMessageLog.logMessage("Failed to launch macDroid", self.plugin_name, level=Qgis.Critical)
 
+    def update_selection_buttons(self) -> None:
+        """ "Select all" is greyed out when every track is selected, "Clear selection" when none is."""
+        rows = self.tW_tracks.rowCount()
+        selected = len(self.tW_tracks.selectionModel().selectedRows())
+        self.selectAllTracksPB.setEnabled(selected < rows)
+        self.clearPB.setEnabled(selected > 0)
+
     def clear_tracks_selection(self) -> None:
         self.tW_tracks.clearSelection()
         self.enable_ok_button()
@@ -872,8 +886,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         """Called when the source directory path changes."""
         self.tW_tracks.clearContents()
         self.tW_tracks.setRowCount(0)
-        self.clearPB.setEnabled(False)
-        self.selectAllTracksPB.setEnabled(False)
+        self.update_selection_buttons()
 
         if not os.path.isdir(self.QgsFW_osmand_root_path.filePath()):
             QgsMessageLog.logMessage(self.tr("Not a valid directory."), self.plugin_name, level=Qgis.Critical)
@@ -900,8 +913,6 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                         self.fill_tracks_table(tracks)
                         self.tW_tracks.setEnabled(True)
                         self.tW_tracks.resizeColumnsToContents()
-                        self.clearPB.setEnabled(True)
-                        self.selectAllTracksPB.setEnabled(True)
                         self.select_recorded_tracks()
                         QgsMessageLog.logMessage(
                             self.tr("Found gpx file(s) to import."), self.plugin_name, level=Qgis.Info
@@ -1002,7 +1013,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                         self.cB_AVnotes.isChecked()
                         or self.cB_favorites.isChecked()
                         or self.cB_itinerary.isChecked()
-                        or len(set(index.row() for index in self.tW_tracks.selectedIndexes())) > 0
+                        or len(self.tW_tracks.selectionModel().selectedRows()) > 0
                     ):
                         flag = True
         except Exception:

@@ -85,6 +85,23 @@ class TestImportDialog(unittest.TestCase):
         self.assertEqual(len(self.selected_rows()), 5)
         self.assertTrue(ok_enabled(self.dialog))
 
+    def test_selection_buttons(self):
+        """ "Select all" greyed out when all tracks are selected, "Clear selection" when none is."""
+        select_all, clear = self.dialog.selectAllTracksPB, self.dialog.clearPB
+        self.assertFalse(select_all.isEnabled() or clear.isEnabled())  # empty table
+        self.open_folder(str(DIR_OSMAND_FILES))
+        self.assertTrue(select_all.isEnabled() and clear.isEnabled())  # 4 of the 5 tracks selected
+        self.dialog.select_all_tracks()
+        self.assertFalse(select_all.isEnabled())
+        self.assertTrue(clear.isEnabled())
+        self.dialog.clear_tracks_selection()
+        self.assertTrue(select_all.isEnabled())
+        self.assertFalse(clear.isEnabled())
+        # a click on one cell selects its whole row
+        self.dialog.tW_tracks.selectRow(0)
+        self.assertEqual(len(self.dialog.tW_tracks.selectionModel().selectedRows()), 1)
+        self.assertTrue(select_all.isEnabled() and clear.isEnabled())
+
     def test_folder_without_data(self):
         with tempfile.TemporaryDirectory() as empty:
             self.open_folder(empty)
