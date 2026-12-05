@@ -59,7 +59,7 @@ from ..toolbelt.qgis_compat import (
     write_vector_layer,
     writer_no_error,
 )
-from .avnotes import media_type_from_file_name, parse_avnote_file_name
+from .avnotes import copy_note_file, media_type_from_file_name, parse_avnote_file_name
 from .favorites import is_favorites_file_name
 from .gpx_extensions import add_ogr_namespace
 from .osmand_style import (
@@ -298,7 +298,12 @@ def _point_type():
 
 
 def write_avnotes(
-    notes: list, copy_file: Callable[[str, str], None], dest_dir: str, dest_gpkg: str, transform_context
+    notes: list,
+    copy_file: Callable[[str, str], None],
+    dest_dir: str,
+    dest_gpkg: str,
+    transform_context,
+    failed: List[str] = None,
 ) -> List[ImportedLayer]:
     """Copy the AV note files into ``dest_dir/avnotes/`` and write their point layers.
 
@@ -310,6 +315,8 @@ def write_avnotes(
     :param dest_dir: destination folder (the one of the GeoPackage)
     :param dest_gpkg: destination GeoPackage, which must exist
     :param transform_context: QgsCoordinateTransformContext of the project
+    :param failed: names of the files that could not be copied are appended to it (those
+        notes are left out, the others are imported); the cause is logged
     :return: the layers written (audio, video, picture: only those with notes)
     """
     fields = QgsFields()
@@ -329,7 +336,13 @@ def write_avnotes(
     features = {media_type: [] for _, media_type, _, _ in AVNOTE_LAYERS}
     for filename, note in notes:
         full_path = f"{dest_dir}/avnotes/{filename}"
-        copy_file(filename, full_path)
+        try:
+            copy_file(filename, full_path)
+        except Exception as err:  # one file that cannot be copied does not stop the others
+            PlgLogger.log(message=f"avnotes/{filename}: {type(err).__name__}: {err}", log_level=Qgis.Critical)
+            if failed is not None:
+                failed.append(filename)
+            continue
         x, y = note.location  # longitude, latitude (WGS84)
         date = note.date.strftime("%Y-%m-%d %H:%M:%S") if note.date else None
         feature = QgsFeature(fields)
@@ -602,7 +615,7 @@ def import_avnotes(self: object, source_path: str) -> bool:
     warn_avnotes_without_location(no_location)
     layers = write_avnotes(
         notes,
-        lambda name, destination: shutil.copy(os.path.join(avnotes_dir, name), destination),
+        lambda name, destination: copy_note_file(os.path.join(avnotes_dir, name), destination),
         self.dlg_import.QgsFW_dest_path.filePath(),
         self.dest_gpkg,
         QgsProject.instance().transformContext(),

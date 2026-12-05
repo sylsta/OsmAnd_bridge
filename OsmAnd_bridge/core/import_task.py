@@ -9,7 +9,6 @@ then added to the project in the main thread, when the task has finished.
 """
 
 import os
-import shutil
 import traceback
 from contextlib import nullcontext
 from dataclasses import dataclass, field
@@ -18,7 +17,7 @@ from typing import Callable, List, Optional
 from qgis.core import Qgis, QgsTask
 
 from ..toolbelt.log_handler import PlgLogger
-from .avnotes import media_type_from_file_name
+from .avnotes import copy_note_file, media_type_from_file_name
 from .device_source import DeviceSource
 from .import_process import ImportedLayer, select_avnotes, write_avnotes, write_gpx_layers
 
@@ -143,11 +142,17 @@ class OsmAndImportTask(QgsTask):
             )
 
             def copy_file(name: str, destination: str) -> None:
-                shutil.copy(os.path.join(folder, name), destination)
+                copy_note_file(os.path.join(folder, name), destination)
 
         notes, no_location = select_avnotes(n for n in names if media_type_from_file_name(n))
         self.outcome.avnotes_without_location.extend(no_location)
-        return write_avnotes(notes, copy_file, self.dest_dir, self.dest_gpkg, self.transform_context)
+        not_copied = []
+        layers = write_avnotes(
+            notes, copy_file, self.dest_dir, self.dest_gpkg, self.transform_context, failed=not_copied
+        )
+        # reported with the other files that could not be imported
+        self.outcome.failed.extend(f"{job.label}/{name}" for name in not_copied)
+        return layers
 
     def finished(self, result: bool) -> None:
         """Main thread, once run() has returned (or the task was cancelled before starting)."""

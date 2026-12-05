@@ -20,7 +20,9 @@ Pure Python: no QGIS import here, so that it can be unit tested.
 """
 
 # standard
+import os
 import re
+import shutil
 from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional, Tuple
@@ -159,3 +161,18 @@ def _parse_legacy_name(file_name: str, media_type: str) -> Optional[AvNoteName]:
     if not _is_short_link(short_link):
         return None
     return AvNoteName(media_type, short_link, _description(file_name, description_end))
+
+
+def copy_note_file(source: str, destination: str) -> None:
+    """Copy an AV note file into the destination folder.
+
+    Nothing is copied when both paths are the same file: it happens when the chosen
+    destination folder is the OsmAnd folder itself (``<destination>/avnotes`` is then
+    the source folder), and copying a file onto itself fails (shutil.SameFileError).
+
+    :param source: note file in the OsmAnd avnotes folder
+    :param destination: path of the copy, ``<destination folder>/avnotes/<file name>``
+    """
+    if os.path.exists(destination) and os.path.samefile(source, destination):
+        return
+    shutil.copy(source, destination)

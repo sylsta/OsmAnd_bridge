@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from qgis.core import QgsExpression, QgsExpressionContext, QgsFeature, QgsFields, QgsProject
+from qgis.core import QgsExpression, QgsExpressionContext, QgsFeature, QgsFields, QgsProject, QgsVectorLayer
 from qgis.testing import start_app
 
 start_app()
@@ -284,6 +284,40 @@ class TestImportTask(unittest.TestCase):
         names = {layer.gpkg_layer for layer in task.outcome.layers}
         self.assertIn("rec_tracks", names)
         self.assertNotIn("rec_track_points", names)
+
+    def test_destination_is_the_osmand_folder(self):
+        """Destination folder = OsmAnd folder: the AV notes are imported where they are."""
+        osmand = Path(self.dest.dest_dir)
+        shutil.copytree(DIR_OSMAND_FILES / "avnotes", osmand / "avnotes")
+        before = {p.name: p.read_bytes() for p in (osmand / "avnotes").iterdir()}
+        task = self.make_task([ImportJob(JOB_AVNOTES, "avnotes", str(osmand / "avnotes"))])
+        task.run()
+        self.assertEqual(task.outcome.failed, [])
+        self.assertEqual({layer.gpkg_layer for layer in task.outcome.layers}, {"audio", "picture", "video"})
+        self.assertEqual({p.name: p.read_bytes() for p in (osmand / "avnotes").iterdir()}, before)
+
+    def test_note_not_copied(self):
+        """A note file that cannot be copied is reported; the other notes are imported."""
+        from unittest import mock
+
+        from OsmAnd_bridge.core import import_task
+        from OsmAnd_bridge.core.avnotes import copy_note_file
+
+        blocked = "Mon rond-point Photo_2026-11-28_12-12-00_xVygQgkE--_2.jpg"
+
+        def copy_or_fail(source, destination):
+            if Path(source).name == blocked:
+                raise PermissionError("denied")
+            copy_note_file(source, destination)
+
+        task = self.make_task([ImportJob(JOB_AVNOTES, "avnotes", str(DIR_OSMAND_FILES / "avnotes"))])
+        with mock.patch.object(import_task, "copy_note_file", side_effect=copy_or_fail):
+            task.run()
+        self.assertEqual(task.outcome.failed, [f"avnotes/{blocked}"])
+        picture = QgsVectorLayer(f"{self.dest.dest_gpkg}|layername=picture", "picture", "ogr")
+        self.assertEqual(picture.featureCount(), 1)  # 2 photos, 1 not copied
+        audio = QgsVectorLayer(f"{self.dest.dest_gpkg}|layername=audio", "audio", "ogr")
+        self.assertEqual(audio.featureCount(), 2)
 
     def test_cancel(self):
         task = self.make_task([ImportJob(GPX_KIND_TRACK, RECORDED, str(DIR_OSMAND_FILES / RECORDED), "rec")])
