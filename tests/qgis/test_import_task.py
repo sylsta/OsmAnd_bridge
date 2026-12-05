@@ -95,10 +95,14 @@ class TestGeoPackage(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = str(Path(tmp) / "a.gpkg")
             create_empty_geopackage(path)
-            dataset = ogr.Open(path)
+            # opened in update mode, as QgsVectorFileWriter does to add layers (GDAL may refuse
+            # to open a GeoPackage without any table in read-only mode)
+            dataset = ogr.Open(path, 1)
             self.assertIsNotNone(dataset)
             self.assertEqual(dataset.GetLayerCount(), 0)
+            self.assertIsNotNone(dataset.CreateLayer("added", geom_type=ogr.wkbPoint))
             dataset = None
+            self.assertEqual(ogr.Open(path).GetLayerCount(), 1)
             Path(path).touch()
             size = Path(path).stat().st_size
             create_empty_geopackage(path)
