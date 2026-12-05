@@ -78,7 +78,11 @@ class TestCompat(unittest.TestCase):
         for field_type in ("string", "double", "int", "bool"):
             field = new_field("f", field_type)
             self.assertEqual(field.name(), "f")
-        self.assertEqual(new_field("s", "string").typeName().lower()[:3], "str")
+        # typeName() is the provider type name, empty for a field created here: check the type itself
+        self.assertFalse(new_field("s", "string").isNumeric())
+        self.assertTrue(new_field("d", "double").isNumeric())
+        self.assertTrue(new_field("i", "int").isNumeric())
+        self.assertFalse(new_field("b", "bool").isNumeric())
 
     def test_symbol_property(self):
         self.assertIsNotNone(symbol_layer_property("FillColor"))
