@@ -1,6 +1,9 @@
 """
 mtp_access_kio_gvfs.py
 ======================
+copyright            : (C) 2022-2026 by Sylvain Théry - UMR 5281 ART-Dev
+email                : sylvain.thery@cnrs.fr
+
 A cross-backend Python module for accessing MTP (Media Transfer Protocol) devices
 on Linux, supporting both KDE (KIO/kiod5) and GNOME (gvfs) environments.
 
