@@ -6,7 +6,7 @@ Check that:
 
 - the source is valid: a phone has been searched, or the selected folder is the OsmAnd data folder;
 - the destination folder exists;
-- at least one track is selected, or one of **Favorites**, **Itinerary**, **AVnotes** is ticked.
+- at least one track is selected, or one of **Favorites**, **Itinerary**, **AV notes** is ticked.
 
 ## No phone is found
 

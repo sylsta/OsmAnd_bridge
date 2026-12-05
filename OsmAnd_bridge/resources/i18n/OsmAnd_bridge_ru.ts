@@ -63,7 +63,7 @@
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:600;"&gt;Выберите треки для загрузки:&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>AVnotes</source>
+        <source>AV notes</source>
         <translation>AV-заметки</translation>
     </message>
     <message>

@@ -11,7 +11,7 @@ This example imports everything from a phone connected by USB.
    and copies the data. If it finds several OsmAnd folders, choose one in the list: the most recently
    used one is preselected.
 5. In the window, the recorded tracks are selected (the other tracks of `tracks/` are listed too: select the
-   ones you want) and the **Favorites**, **Itinerary** and **AVnotes** boxes are ticked when such data
+   ones you want) and the **Favorites**, **Itinerary** and **AV notes** boxes are ticked when such data
    exist. Untick what you do not want.
 6. **Choose the destination folder** on your computer, then click **OK**.
 

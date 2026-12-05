@@ -63,7 +63,7 @@
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:600;"&gt;选择要下载的轨迹：&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>AVnotes</source>
+        <source>AV notes</source>
         <translation>视听笔记</translation>
     </message>
     <message>

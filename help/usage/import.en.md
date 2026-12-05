@@ -13,7 +13,7 @@ Import tracks, favorites, itinerary and AV notes**.
 │  │ Name             │ Size  │ Modified  │                │
 │  └──────────────────────────────────────┘                │
 │  Select the point feature(s) you want to download:       │
-│  ☑ Favorites    ☑ Itinerary    ☑ AVnotes                 │
+│  ☑ Favorites    ☑ Itinerary    ☑ AV notes                │
 │                                                          │
 │  Choose the destination folder on your computer:         │
 │  [ …………………………………………………………… ]  [ … ]                  │

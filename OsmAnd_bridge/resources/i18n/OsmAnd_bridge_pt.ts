@@ -63,7 +63,7 @@
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=" font-weight:600;"&gt;Selecione os trilhos que pretende descarregar:&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <source>AVnotes</source>
+        <source>AV notes</source>
         <translation>Notas audiovisuais</translation>
     </message>
     <message>

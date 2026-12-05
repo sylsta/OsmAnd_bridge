@@ -49,7 +49,7 @@ file.
 
 ## Audio, video and photo notes
 
-The **AVnotes** box is available when `avnotes/` holds media files. The file types recognised by
+The **AV notes** box is available when `avnotes/` holds media files. The file types recognised by
 OsmAnd are imported:
 
 | Type | Extensions | Layer |

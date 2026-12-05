@@ -875,7 +875,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 self.cB_itinerary.setEnabled(False)
                 self.cB_itinerary.setChecked(False)
 
-            # AVnotes checkbox
+            # AV notes checkbox
             try:
                 if not os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/avnotes/"):
                     QgsMessageLog.logMessage(
