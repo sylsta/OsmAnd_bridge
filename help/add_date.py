@@ -1,6 +1,7 @@
+from datetime import UTC, datetime
+
 from markdown.extensions import Extension
 from markdown.postprocessors import Postprocessor
-from datetime import datetime, UTC
 
 
 class GeneratedDatePostprocessor(Postprocessor):
@@ -12,7 +13,7 @@ class GeneratedDatePostprocessor(Postprocessor):
 
 class GeneratedDateExtension(Extension):
     def extendMarkdown(self, md):
-        md.postprocessors.register(GeneratedDatePostprocessor(), 'generated_date', 27)
+        md.postprocessors.register(GeneratedDatePostprocessor(), "generated_date", 27)
 
 
 def makeExtension(**kwargs):

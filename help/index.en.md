@@ -1,7 +1,7 @@
 [![OSmAnd](https://img.shields.io/badge/OsmAnd-compatible-orange)](https://osmand.net/)
-[![QGIS Version](https://img.shields.io/badge/QGIS-3.x-green)](https://qgis.org) 
-[![QGIS.org](https://img.shields.io/badge/QGIS.org-published-yellow)](https://plugins.qgis.org/plugins/OsmAnd_bridge/#plugin-versions) 
-![license](https://img.shields.io/badge/License-GPL_v3.0-blue) 
+[![QGIS Version](https://img.shields.io/badge/QGIS-3.x-green)](https://qgis.org)
+[![QGIS.org](https://img.shields.io/badge/QGIS.org-published-yellow)](https://plugins.qgis.org/plugins/OsmAnd_bridge/#plugin-versions)
+![license](https://img.shields.io/badge/License-GPL_v3.0-blue)
 ![release](https://img.shields.io/badge/release-v2.0-purple.svg)
 
 # OsmAnd bridge
@@ -30,16 +30,13 @@ https://github.com/automaps/eqip
 
 
   * Device connection under macOS needs macDroid to be be installed (even its free version).  
-https://www.macdroid.app/ 
- 
+https://www.macdroid.app/
+
 
 
 This plugin has been tested with QGIS 3.4x, under:  
 - GNU/Linux Debian 12 & 13 with KDE, Gnome and XFCE;  
 - Windows 11 in a VM;  
-- macOS Catalina in a VM. 
+- macOS Catalina in a VM.
 
-Please report any bug or functionality you would like to be implemented. 
-
-
-
+Please report any bug or functionality you would like to be implemented.

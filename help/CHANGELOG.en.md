@@ -1,4 +1,4 @@
-# Changelog 
+# Changelog
 
 2.0 (2025-04-12)  
     - direct connection to device with mtp  
@@ -17,5 +17,4 @@
     – major refactor
 
 0.1 (2022-06-14):  
-– first commit :)  
-
+– first commit :)

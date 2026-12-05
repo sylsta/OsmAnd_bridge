@@ -1,13 +1,106 @@
 stages:
+  - lint
+  - test
+  - package
   - github_sync
   - crowdin
 
 variables:
   GIT_SUBMODULE_STRATEGY: none
+  PIP_CACHE_DIR: "$CI_PROJECT_DIR/.cache/pip"
+  PRE_COMMIT_HOME: "$CI_PROJECT_DIR/.cache/pre-commit"
+  # Docker image used for the tests that need QGIS
+  QGIS_IMAGE: "qgis/qgis:latest"
+
+# Lint, tests and packaging run on merge requests, on main and on tags
+.rules_mr_main_tags: &rules_mr_main_tags
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+# -- Lint -------------------------------------------------------------------
+lint:
+  stage: lint
+  image: python:3.12
+  <<: *rules_mr_main_tags
+  cache:
+    paths:
+      - .cache/pip
+      - .cache/pre-commit
+  script:
+    - python -m pip install -U pre-commit
+    - pre-commit run --all-files --show-diff-on-failure
+
+# -- Tests ------------------------------------------------------------------
+test:unit:
+  stage: test
+  image: python:3.12
+  <<: *rules_mr_main_tags
+  needs: []
+  cache:
+    paths:
+      - .cache/pip
+  script:
+    - python -m pip install -U -r requirements/testing.txt
+    - python -m pytest tests/unit
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+  artifacts:
+    when: always
+    reports:
+      junit: junit/test-results.xml
+
+test:qgis:
+  stage: test
+  image: $QGIS_IMAGE
+  <<: *rules_mr_main_tags
+  needs: []
+  # The QGIS image tag and its Python setup may change: do not block the pipeline
+  allow_failure: true
+  variables:
+    QT_QPA_PLATFORM: offscreen
+  script:
+    - python3 -m pip install --break-system-packages -U -r requirements/testing.txt || python3 -m pip install -U -r requirements/testing.txt
+    - python3 -m pytest tests/qgis
+  artifacts:
+    when: always
+    reports:
+      junit: junit/test-results.xml
+
+# -- Package and release ----------------------------------------------------
+package:
+  stage: package
+  image: python:3.12
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - python -m pip install -U -r requirements/packaging.txt
+    - qgis-plugin-ci package ${CI_COMMIT_TAG}
+  artifacts:
+    name: "OsmAnd_bridge_${CI_COMMIT_TAG}"
+    paths:
+      - "OsmAnd_bridge.*.zip"
+
+# Publish on plugins.qgis.org: manual, on tags only.
+# Needs the masked CI/CD variables OSGEO_USER_NAME and OSGEO_USER_PASSWORD.
+release:plugins.qgis.org:
+  stage: package
+  image: python:3.12
+  needs: ["package"]
+  rules:
+    - if: $CI_COMMIT_TAG
+      when: manual
+  script:
+    - python -m pip install -U -r requirements/packaging.txt
+    - qgis-plugin-ci release ${CI_COMMIT_TAG} --osgeo-username "$OSGEO_USER_NAME" --osgeo-password "$OSGEO_USER_PASSWORD"
+
+# -- Mirror to GitHub ---------------------------------------------------------
 
 sync_with_github:
   stage: github_sync
   image: alpine:latest
+  # independent from lint and tests: the mirror is always updated
+  needs: []
   only:
     - main
   before_script:
@@ -48,4 +141,3 @@ sync_with_github:
 #    - echo "Copie des fichiers traduits dans les chemins d'origine"
 #    - cp -r i18n_translations/fr/*.ts i18n/
 #    - find help_translations/fr -name '*.md' -exec cp --parents \{\} help/ \;
-

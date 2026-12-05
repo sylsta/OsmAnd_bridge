@@ -1,0 +1,3 @@
+# Files left out of the release zip built by qgis-plugin-ci (git archive)
+OsmAnd_bridge/resources/i18n/README.md export-ignore
+OsmAnd_bridge/resources/i18n/plugin_translation.pro export-ignore

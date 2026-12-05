@@ -1,0 +1,2 @@
+# Build the plugin zip and publish it on plugins.qgis.org
+qgis-plugin-ci>=2.8

@@ -1,0 +1,383 @@
+#! python3  # noqa: E265
+
+"""
+/***************************************************************************
+ OsmAnd bridge
+                                 A QGIS plugin
+ Import tracks, favorites, itinerary and AV notes from OsmAnd
+                              -------------------
+        begin                : 2022-04-10
+        copyright            : (C) 2022-2026 by Sylvain Théry - UMR 5281 ART-Dev
+        email                : sylvain.thery@cnrs.fr
+ ***************************************************************************/
+
+/***************************************************************************
+ *                                                                         *
+ *   This program is free software; you can redistribute it and/or modify  *
+ *   it under the terms of the GNU General Public License as published by  *
+ *   the Free Software Foundation; either version 2 of the License, or     *
+ *   (at your option) any later version.                                   *
+ *                                                                         *
+ ***************************************************************************/
+
+Main plugin module.
+"""
+
+# standard
+import os
+import socket
+from datetime import datetime
+
+# PyQGIS
+from qgis import processing
+from qgis.core import (
+    Qgis,
+    QgsApplication,
+    QgsCoordinateReferenceSystem,
+    QgsField,
+    QgsFields,
+    QgsProject,
+    QgsRasterLayer,
+    QgsRectangle,
+    QgsSettings,
+    QgsWkbTypes,
+)
+from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator, QUrl, QVariant
+from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication, QIcon
+from qgis.PyQt.QtWidgets import QAction, QApplication, QMessageBox, QProgressBar
+
+# project
+from .__about__ import DIR_PLUGIN_ROOT, __icon_path__, __title__, __uri_documentation__, __version__
+from .core.geopackage import create_empty_gpkg_layer
+from .core.import_process import import_avnotes, import_gpx_track_file, move_to_group
+from .gui.dlg_import import OsmAndBridgeImportDialog
+from .gui.dlg_settings import PlgOptionsFactory
+from .toolbelt import PlgLogger, PlgOptionsManager
+from .toolbelt.msgbox import msgbox_setting
+
+
+class OsmAndBridge:
+    """QGIS Plugin Implementation.
+
+    The class name is kept as is: it is the translation context of the
+    strings already translated in resources/i18n/*.ts.
+    """
+
+    def __init__(self, iface):
+        """Constructor.
+
+        :param iface: An interface instance that will be passed to this class which
+            provides the hook by which you can manipulate the QGIS application at run time.
+        :type iface: QgsInterface
+        """
+        self.iface = iface
+        self.project = QgsProject.instance()
+        self.plugin_dir = str(DIR_PLUGIN_ROOT)
+        self.plugin_name = __title__
+        self.log = PlgLogger.log
+
+        # online help
+        self.help_url_website = __uri_documentation__
+        self.help_version = "latest"
+        self.help_languages = ("en", "es", "it", "ja", "pt", "fi", "fr")
+
+        # print version number in console and log panel
+        print(f"{__title__} {__version__} loaded")
+        self.log(message=f"{__title__} {__version__} loaded", log_level=Qgis.Info)
+
+        if PlgOptionsManager.get_value_from_key("debug_mode", default=False, exp_type=bool):
+            self._start_remote_debugger()
+
+        # translation
+        self.locale: str = (QgsSettings().value("locale/userLocale", QLocale().name()) or "en")[0:2]
+        locale_path = DIR_PLUGIN_ROOT / "resources" / "i18n" / f"OsmAnd_bridge_{self.locale}.qm"
+        if locale_path.exists():
+            self.translator = QTranslator()
+            self.translator.load(str(locale_path))
+            QCoreApplication.installTranslator(self.translator)
+
+        # Declare instance attributes
+        self.actions = []
+        self.menu = self.tr("&OsmAnd bridge")
+        self.menu_obj = None
+        self.options_factory = None
+        self.first_start = None
+
+        # Add a toolbar
+        self.toolbar = self.iface.addToolBar("OsmAnd bridge")
+        self.toolbar.setObjectName("OsmAnd bridge")
+
+        # delay for map tip display
+        QgsSettings().setValue("qgis/mapTipsDelay", 500)
+
+    def _start_remote_debugger(self) -> None:
+        """Attach to a PyCharm remote debug server (settings > debug mode)."""
+        self.log(message="Trying to run into debug mode", log_level=Qgis.Info)
+        try:
+            import pydevd_pycharm
+        except ImportError:
+            self.log(message="pydevd_pycharm package not found", log_level=Qgis.Critical)
+            return
+        try:
+            pydevd_pycharm.settrace("localhost", port=53100, stdoutToServer=True, stderrToServer=True, suspend=False)
+            self.log(message="Debugging into PyCharm", log_level=Qgis.Info)
+        except Exception:
+            self.log(message="No python remote debug server", log_level=Qgis.Warning)
+
+    def tr(self, message: str) -> str:
+        """Get the translation for a string using Qt translation API.
+
+        :param message: string to be translated.
+        :type message: str
+        :returns: Translated version of message.
+        :rtype: str
+        """
+        return QCoreApplication.translate("OsmAndBridge", message)
+
+    def initGui(self) -> None:  # noqa: N802
+        """Create the menu entries and toolbar icons inside the QGIS GUI."""
+        icon = QIcon(str(__icon_path__))
+
+        # settings page within the QGIS preferences dialog
+        self.options_factory = PlgOptionsFactory()
+        self.iface.registerOptionsWidgetFactory(self.options_factory)
+
+        # Menu with an icon on the menu name itself, in the Plugins menu
+        self.menu_obj = self.iface.pluginMenu().addMenu(icon, self.menu)
+
+        # 'Import' entry
+        import_action = QAction(
+            icon, self.tr("Import tracks, favorites, itinerary and AV notes"), self.iface.mainWindow()
+        )
+        import_action.triggered.connect(self.run)
+        self.menu_obj.addAction(import_action)
+        self.toolbar.addAction(import_action)
+        self.actions.append(import_action)
+
+        # 'Settings' entry: opens the plugin page of the QGIS options dialog
+        settings_action = QAction(
+            QgsApplication.getThemeIcon("console/iconSettingsConsole.svg"),
+            self.tr("Settings"),
+            self.iface.mainWindow(),
+        )
+        settings_action.triggered.connect(lambda: self.iface.showOptionsDialog(currentPage=f"mOptionsPage{__title__}"))
+        self.menu_obj.addAction(settings_action)
+        self.actions.append(settings_action)
+
+        # 'Reset settings' entry
+        reset_action = QAction(
+            QgsApplication.getThemeIcon("mActionUndo.svg"),
+            self.tr("Reset saved settings"),
+            self.iface.mainWindow(),
+        )
+        reset_action.triggered.connect(self.remove_config_file)
+        self.menu_obj.addAction(reset_action)
+        self.actions.append(reset_action)
+
+        # 'Help' entry
+        # TODO: enable once the Read the Docs URL per language is settled
+        # help_action = QAction(QgsApplication.getThemeIcon("mActionHelpContents.svg"),
+        #                       self.tr("Help"), self.iface.mainWindow())
+        # help_action.triggered.connect(self.show_help_website)
+        # self.menu_obj.addAction(help_action)
+        # self.actions.append(help_action)
+        #
+        # help_plugin_menu = QAction(icon, self.plugin_name, self.iface.mainWindow())
+        # self.iface.pluginHelpMenu().addAction(help_plugin_menu)
+        # help_plugin_menu.triggered.connect(self.show_help_website)
+        # self.actions.append(help_plugin_menu)
+
+        self.first_start = True
+
+    def show_help_website(self) -> None:
+        """Open the online documentation in the user language when available."""
+        locale = self.locale if self.locale in self.help_languages else "en"
+        QDesktopServices.openUrl(QUrl(f"{self.help_url_website}{locale}/{self.help_version}/"))
+
+    def remove_config_file(self) -> None:
+        """Restore default settings (formerly: delete settings.json)."""
+        PlgOptionsManager.reset()
+        self.log(message=self.tr("Reset saved settings"), log_level=Qgis.Info, push=True)
+
+    def unload(self) -> None:
+        """Remove the plugin menu items, icons and settings page from QGIS GUI."""
+        if self.options_factory is not None:
+            self.iface.unregisterOptionsWidgetFactory(self.options_factory)
+            self.options_factory = None
+
+        if self.menu_obj is not None:
+            self.iface.pluginMenu().removeAction(self.menu_obj.menuAction())
+            self.menu_obj.deleteLater()
+            self.menu_obj = None
+
+        for action in self.actions:
+            self.iface.removeToolBarIcon(action)
+            self.iface.pluginHelpMenu().removeAction(action)
+        self.actions = []
+
+        self.toolbar.deleteLater()
+        del self.toolbar
+
+    def _push_error(self, message: str) -> None:
+        """Clear the message bar, then log and show a critical message."""
+        PlgLogger.clear_message_bar()
+        self.log(message=message, log_level=Qgis.Critical, push=True)
+
+    def run(self) -> None:
+        """Launch import dialog and import OsmAnd data if found."""
+        msgbox_setting(
+            "hide_unstable_warning_message",
+            self.tr("Warning"),
+            self.tr(
+                "This plugin uses experimental libraries to access devices (MTP protocol). "
+                "\nIn rare cases, it can cause Qgis to crash."
+            ),
+        )
+
+        self.dlg_import = OsmAndBridgeImportDialog()
+
+        # On Windows, comtypes may have just been installed: show message and stop
+        if self.dlg_import._needs_restart:
+            msg = QMessageBox()
+            msg.setWindowTitle(self.tr("OsmAnd bridge - restart required"))
+            msg.setText(
+                self.tr(
+                    "The <b>comtypes</b> library has been installed.<br>"
+                    "Please restart QGIS for the change to take effect."
+                )
+            )
+            try:  # Qt6
+                msg.setStandardButtons(QMessageBox.StandardButton.Ok)
+            except AttributeError:  # Qt5
+                msg.setStandardButtons(QMessageBox.Ok)
+            msg.exec()
+            return
+
+        # show the dialog and run its event loop
+        self.dlg_import.show()
+        result = self.dlg_import.exec()
+        QGuiApplication.restoreOverrideCursor()
+        if not result:
+            return
+
+        # empty extent, updated when adding layers
+        self.extent = QgsRectangle()
+        self.extent.setMinimal()
+
+        # sets the project CRS
+        self.crs = QgsCoordinateReferenceSystem.fromEpsgId(4326)
+        self.project.setCrs(self.crs)
+
+        # time used to name the gpkg, and the project if not already set
+        now = datetime.now().strftime("%Y%m%d-%Hh%Mm%Ss")
+
+        # set or get the project filename and save it before continuing
+        if self.project.fileName() == "":
+            qgis_project_filename = f"{self.dlg_import.QgsFW_dest_path.filePath()}/{now}_OsmAnd_bridge.qgz"
+        else:
+            qgis_project_filename = self.project.fileName()
+        self.project.write(qgis_project_filename)
+
+        self.osmand_root_path = self.dlg_import.QgsFW_osmand_root_path.filePath()
+        self.dest_path = self.dlg_import.QgsFW_dest_path.filePath()
+        self.dest_gpkg = f"{self.dlg_import.QgsFW_dest_path.filePath()}/{now}_OsmAnd_bridge.gpkg"
+
+        # Create dest directory if not exists
+        os.makedirs(os.path.dirname(f"{self.dlg_import.QgsFW_dest_path.filePath()}"), exist_ok=True)
+
+        # Work around to create GPKG file (with an empty table that will be removed)
+        # see https://gis.stackexchange.com/a/417950
+        schema = QgsFields()
+        schema.append(QgsField("bool_field", QVariant.Bool))
+        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
+        if not os.path.exists(os.path.dirname(self.dest_gpkg)):
+            self._push_error(self.tr(f"Issue when trying to create destination geopackage file ({self.dest_gpkg})"))
+            return
+
+        # AV notes
+        if self.dlg_import.cB_AVnotes.isChecked():
+            os.makedirs(f"{self.dlg_import.QgsFW_dest_path.filePath()}/avnotes", exist_ok=True)
+            import_avnotes(self, f"{self.osmand_root_path}/avnotes/")
+
+        # favorites gpx file
+        if self.dlg_import.cB_favorites.isChecked():
+            file = "favorites/favorites.gpx"
+            self.log(message=self.tr(f"Importing favorites ({file})"), log_level=Qgis.Info, push=True)
+            if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}"):
+                self._push_error(self.tr(f"Something went wrong while importing favorites ({file})"))
+                return
+        PlgLogger.clear_message_bar()
+
+        # itinerary gpx file
+        if self.dlg_import.cB_itinerary.isChecked():
+            file = "itinerary.gpx"
+            self.log(message=self.tr(f"Importing itinerary ({file})"), log_level=Qgis.Info, push=True)
+            if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}"):
+                self._push_error(self.tr(f"Something went wrong while importing itinerary ({file})"))
+                return
+        PlgLogger.clear_message_bar()
+
+        # selected gpx track files
+        selected_tracks = [item for item in self.dlg_import.tW_tracks.selectedItems() if item.column() == 0]
+        progress_message_bar = self.iface.messageBar().createMessage(self.tr("Importing track files..."))
+        progress = QProgressBar()
+        progress.setMaximum(max(len(selected_tracks), 1))
+        try:  # Qt6 — enums namespaced
+            progress.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
+        except AttributeError:  # Qt5
+            progress.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        progress_message_bar.layout().addWidget(progress)
+        self.iface.messageBar().pushWidget(progress_message_bar, Qgis.Info)
+
+        for j, track_item in enumerate(selected_tracks, start=1):
+            gpx_file = f"{self.osmand_root_path}/tracks/rec/{track_item.text()}"
+            result = import_gpx_track_file(self, gpx_file)
+            progress.setValue(j)
+            if not result:
+                self._push_error(self.tr(f"Something went wrong while importing {track_item.text()}"))
+                return
+        PlgLogger.clear_message_bar()
+
+        # map background
+        try:
+            socket.create_connection(("tile.openstreetmap.org", 443), timeout=5).close()
+            tms = "type=xyz&url=https://tile.openstreetmap.org/{z}/{x}/{y}.png&zmax=19&zmin=0"
+            layer = QgsRasterLayer(tms, "OpenStreetMap", "wms")
+            QgsProject.instance().addMapLayer(layer)
+            move_to_group(layer, self.tr("Map background"))
+        except Exception:
+            self.log(
+                message=self.tr("No internet connection. Unable to load OSM tile background"),
+                log_level=Qgis.Warning,
+                push=True,
+            )
+
+        # set map canvas extent
+        QApplication.instance().processEvents()
+        self.iface.mapCanvas().zoomToFeatureExtent(self.extent)
+        self.iface.mapCanvas().refresh()
+
+        # remove the temp_table created to generate the destination gpkg
+        try:
+            processing.run(
+                "native:spatialiteexecutesql",
+                {"DATABASE": f"{self.dest_gpkg}|layername=temp_table", "SQL": "drop table temp_table"},
+            )
+        except Exception:
+            pass
+
+        # success message
+        PlgLogger.clear_message_bar()
+        self.log(
+            message="♪♫ This is the End, my only friend, the End ♫♪ ",
+            log_level=Qgis.Success,
+            push=True,
+            duration=0,
+        )
+
+        # close dialog and save project
+        self.dlg_import.close()
+        try:
+            self.project.write(qgis_project_filename)
+        except Exception:
+            pass

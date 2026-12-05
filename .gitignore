@@ -6,8 +6,19 @@
 /*.db
 /clean-ignore.py
 /settings.json
+/OsmAnd_bridge/settings.json
 /itinerary.gpx
 /help/build/
 /help/_build/
-/test.py
 /*.zip
+
+# development and tests
+/OsmAnd_bridge/resources/i18n/plugin_translation.pro
+/junit/
+/coverage.xml
+/.coverage
+/.pytest_cache/
+/.ruff_cache/
+__pycache__/
+*.pyc
+/OsmAnd_bridge/*.zip

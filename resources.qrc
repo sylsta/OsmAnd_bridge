@@ -1,5 +1,0 @@
-<RCC>
-  <qresource prefix="/plugin/OsmAnd_bridge">
-    <file>OsmAnd_logo.png</file>
-  </qresource>
-</RCC>
