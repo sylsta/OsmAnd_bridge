@@ -31,7 +31,7 @@ ordinateur : celui qui contient `itinerary.gpx`, `tracks/`, `favorites/` et `avn
 téléphone, c'est en général `Android/media/net.osmand.plus/files` (ou `net.osmand` pour la version
 gratuite), dans la mémoire interne ou sur la carte SD.
 
-Dès qu'un dossier valide est choisi, la fenêtre liste les traces enregistrées et coche les cases des
+Dès qu'un dossier valide est choisi, la fenêtre liste les traces (les traces enregistrées sélectionnées) et coche les cases des
 données trouvées.
 
 ## Depuis le téléphone (MTP)
@@ -68,7 +68,7 @@ présélectionné. Choisissez le dossier à importer, ou annulez.
 
 ### Copie
 
-Sous Linux et Windows, l'extension copie `avnotes/`, `tracks/rec/`, `favorites/` et `itinerary.gpx`
+Sous Linux et Windows, l'extension copie `avnotes/`, `tracks/`, `favorites/` et `itinerary.gpx`
 depuis le téléphone vers un dossier temporaire, puis remplit la fenêtre comme pour un dossier local.
 Sous macOS, le téléphone monté par MacDroid est lu directement.
 

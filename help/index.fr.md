@@ -8,7 +8,7 @@ hide:
 ![Logo d'OsmAnd bridge](assets/OsmAnd_logo.png){ align=right width=96 }
 
 **OsmAnd bridge** est une extension QGIS qui rapatrie dans QGIS les données collectées sur le terrain
-avec [OsmAnd](https://osmand.net/) sur un téléphone Android : traces enregistrées, favoris, itinéraire
+avec [OsmAnd](https://osmand.net/) sur un téléphone Android : traces (enregistrées, planifiées ou importées), favoris, itinéraire
 (marqueurs de carte) et notes audio, vidéo et photo.
 
 L'extension lit les données directement sur le téléphone branché en USB, ou dans une copie du dossier
@@ -23,7 +23,7 @@ la carte.
 
 | Données OsmAnd | Emplacement dans le dossier OsmAnd | Résultat dans QGIS |
 |---|---|---|
-| Traces enregistrées | `tracks/rec/*.gpx`, `tracks/rec/<aaaa-mm>/*.gpx` | Traces, points de trace, waypoints… |
+| Traces GPX | `tracks/rec/` (enregistrées) et les autres dossiers de `tracks/` (itinéraires planifiés, traces importées…) | Traces, points de trace, waypoints… |
 | Favoris | `favorites/favorites.gpx`, `favorites/favorites-<groupe>.gpx` | Une couche par groupe de favoris |
 | Itinéraire (marqueurs de carte) | `itinerary.gpx` | Couches d'itinéraire |
 | Notes audio, vidéo et photo | `avnotes/` | Couches de points audio, vidéo et photo |

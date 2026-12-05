@@ -13,7 +13,7 @@ que contiene `itinerary.gpx`, `tracks/`, `favorites/` y `avnotes/`. En el teléf
 `Android/media/net.osmand.plus/files` (o `net.osmand` para la versión gratuita), en la memoria interna
 o en la tarjeta SD.
 
-En cuanto se elige una carpeta válida, la ventana lista las trazas grabadas y marca las casillas de los
+En cuanto se elige una carpeta válida, la ventana lista las trazas (con las grabadas seleccionadas) y marca las casillas de los
 datos encontrados.
 
 ## Desde el teléfono (MTP)
@@ -50,7 +50,7 @@ carpeta que desea importar, o cancele.
 
 ### Copia
 
-En Linux y Windows, el complemento copia `avnotes/`, `tracks/rec/`, `favorites/` e `itinerary.gpx`
+En Linux y Windows, el complemento copia `avnotes/`, `tracks/`, `favorites/` e `itinerary.gpx`
 del teléfono a una carpeta temporal y rellena la ventana como para una carpeta local. En macOS, el
 teléfono montado por MacDroid se lee directamente.
 

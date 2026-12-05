@@ -8,7 +8,7 @@ hide:
 ![OsmAnd bridge logo](assets/OsmAnd_logo.png){ align=right width=96 }
 
 **OsmAnd bridge** is a QGIS plugin that brings into QGIS the data you collected in the field with
-[OsmAnd](https://osmand.net/) on an Android phone: recorded tracks, favorites, itinerary (map markers)
+[OsmAnd](https://osmand.net/) on an Android phone: tracks (recorded, planned or imported), favorites, itinerary (map markers)
 and audio, video and photo notes.
 
 The plugin reads the data straight from the phone connected by USB, or from a copy of the OsmAnd
@@ -22,7 +22,7 @@ photo notes are copied in their original format and placed on the map.
 
 | OsmAnd data | Source in the OsmAnd folder | Result in QGIS |
 |---|---|---|
-| Recorded tracks | `tracks/rec/*.gpx`, `tracks/rec/<yyyy-mm>/*.gpx` | Tracks, track points, waypoints… |
+| GPX tracks | `tracks/rec/` (recorded) and the other folders of `tracks/` (planned routes, imported tracks…) | Tracks, track points, waypoints… |
 | Favorites | `favorites/favorites.gpx`, `favorites/favorites-<group>.gpx` | One layer per favorites group |
 | Itinerary (map markers) | `itinerary.gpx` | Itinerary layers |
 | Audio, video and photo notes | `avnotes/` | Audio, video and photo point layers |

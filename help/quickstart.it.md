@@ -10,9 +10,9 @@ Questo esempio importa tutti i dati di un telefono collegato via USB.
 4. Fate clic sul pulsante *Cerca file OsmAnd* accanto all'elenco. Il plugin cerca la cartella di OsmAnd
    sul telefono e copia i dati. Se trova più cartelle di OsmAnd, sceglietene una nell'elenco: quella
    usata più di recente è preselezionata.
-5. Nella finestra, tutte le tracce registrate sono selezionate e le caselle **Preferiti**,
-   **Itinerario** e **Note audiovisive** sono spuntate quando questi dati esistono. Togliete la spunta
-   a ciò che non volete.
+5. Nella finestra, le tracce registrate sono selezionate (anche le altre tracce di `tracks/` sono elencate:
+   selezionate quelle che volete) e le caselle **Preferiti**, **Itinerario** e **Note audiovisive** sono
+   spuntate quando questi dati esistono. Togliete la spunta a ciò che non volete.
 6. **Scegliete la cartella di destinazione** sul computer, poi fate clic su **OK**.
 
 Alla fine, i layer sono ordinati in gruppi nel pannello **Layer**, la mappa è centrata sui dati

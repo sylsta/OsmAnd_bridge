@@ -31,7 +31,7 @@ import tempfile
 from qgis.core import Qgis, QgsMessageLog
 from qgis.gui import QgsFileWidget
 from qgis.PyQt import QtWidgets, uic
-from qgis.PyQt.QtCore import QCoreApplication, Qt
+from qgis.PyQt.QtCore import QCoreApplication, QItemSelectionModel, Qt
 from qgis.PyQt.QtGui import QGuiApplication
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
@@ -51,7 +51,7 @@ from ..__about__ import DIR_PLUGIN_ROOT
 from ..core.avnotes import media_type_from_file_name
 from ..core.favorites import find_favorites_files
 from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
-from ..core.tracks import find_recorded_tracks, human_readable_size
+from ..core.tracks import find_tracks, human_readable_size, is_recorded_track
 from ..toolbelt.msgbox import msgbox_setting
 from ..toolbelt.preferences import PlgOptionsManager
 
@@ -504,13 +504,13 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         # Sub-paths relative to the OsmAnd root that we want to retrieve.
         # Each entry maps device relative path → local relative path under tmp_dir_name.
         # They are identical here but kept separate for clarity.
-        items_list = ["/avnotes/", "/tracks/rec/", "/favorites/", "/itinerary.gpx"]
+        items_list = ["/avnotes/", "/tracks/", "/favorites/", "/itinerary.gpx"]
 
         system = platform.system()
 
         if system != "Darwin":
             # Create a temporary directory; sub-directories are created on demand
-            # by copy_from_device_to_exact, except tracks/rec which needs its
+            # by copy_from_device_to_exact, except tracks which needs its
             # parent created first.
             # Store the TemporaryDirectory object in self so it is NOT
             # garbage-collected before the copy completes.  Without this,
@@ -518,7 +518,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             # because no reference is kept.
             self._tmp_dir = tempfile.TemporaryDirectory()
             tmp_dir_name = self._tmp_dir.name
-            os.makedirs(tmp_dir_name + "/tracks/rec", exist_ok=True)
+            os.makedirs(tmp_dir_name + "/tracks", exist_ok=True)
 
         # ==============================================================
         # Linux (KIO/gvfs) and Windows (WPD COM) — MTP via MTPClient
@@ -580,7 +580,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             # Copy each OsmAnd item to the exact local path expected by
             # osmand_root_path_changed:
             #   avnotes/      → tmp/avnotes/<files>
-            #   tracks/rec/   → tmp/tracks/rec/<gpx files>
+            #   tracks/       → tmp/tracks/<sub-folders and gpx files>
             #   favorites/    → tmp/favorites/<gpx files>
             #   itinerary.gpx → tmp/itinerary.gpx
             for item in items_list:
@@ -790,6 +790,21 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.tW_tracks.selectAll()
         self.enable_ok_button()
 
+    def select_recorded_tracks(self) -> None:
+        """Select the rows of the tracks recorded by OsmAnd (tracks/rec/...), and only them."""
+        self.tW_tracks.clearSelection()
+        model = self.tW_tracks.model()
+        selection_model = self.tW_tracks.selectionModel()
+        try:  # Qt6
+            flags = QItemSelectionModel.SelectionFlag.Select | QItemSelectionModel.SelectionFlag.Rows
+        except AttributeError:  # Qt5
+            flags = QItemSelectionModel.Select | QItemSelectionModel.Rows
+        for row in range(self.tW_tracks.rowCount()):
+            item = self.tW_tracks.item(row, 0)
+            if item is not None and is_recorded_track(item.text()):
+                selection_model.select(model.index(row, 0), flags)
+        self.enable_ok_button()
+
     def destination_changed(self):
         if not os.path.exists(os.path.dirname(self.QgsFW_dest_path.filePath())):
             QgsMessageLog.logMessage(self.tr("Not a valid output file path."), self.plugin_name, level=Qgis.Critical)
@@ -805,21 +820,23 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         if not os.path.isdir(self.QgsFW_osmand_root_path.filePath()):
             QgsMessageLog.logMessage(self.tr("Not a valid directory."), self.plugin_name, level=Qgis.Critical)
         else:
-            # Tracks table: tracks/rec and its monthly sub-folders (e.g. tracks/rec/2026-12/)
+            # Tracks table: every GPX of tracks/ and its sub-folders. Recorded tracks
+            # (tracks/rec/, including monthly sub-folders) are selected by default; the others
+            # (planned routes, imported tracks, user folders) are listed but not selected.
             try:
-                if not os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/tracks/rec/"):
+                if not os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/tracks/"):
                     QgsMessageLog.logMessage(
                         self.tr("No valid OsmAnd tracks path."), self.plugin_name, level=Qgis.Critical
                     )
                 else:
-                    tracks = find_recorded_tracks(self.QgsFW_osmand_root_path.filePath())
+                    tracks = find_tracks(self.QgsFW_osmand_root_path.filePath())
                     if tracks:
                         self.fill_tracks_table(tracks)
                         self.tW_tracks.setEnabled(True)
                         self.tW_tracks.resizeColumnsToContents()
                         self.clearPB.setEnabled(True)
                         self.selectAllTracksPB.setEnabled(True)
-                        self.select_all_tracks()
+                        self.select_recorded_tracks()
                         QgsMessageLog.logMessage(
                             self.tr("Found gpx file(s) to import."), self.plugin_name, level=Qgis.Info
                         )
@@ -886,14 +903,14 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         soon as one of its cells is set, and the next cells would then end up in
         another row (see QTableWidget.setItem() documentation).
 
-        :param tracks: RecordedTrack list (see core.tracks)
+        :param tracks: Track list (see core.tracks)
         """
         sorting = self.tW_tracks.isSortingEnabled()
         self.tW_tracks.setSortingEnabled(False)
         for track in tracks:
             row = self.tW_tracks.rowCount()
             self.tW_tracks.setRowCount(row + 1)
-            # the name is the path relative to tracks/rec, e.g. "2026-12/2026-12-05_16-55_Sat.gpx"
+            # the name is the path relative to tracks/, e.g. "rec/2026-12/2026-12-05_16-55_Sat.gpx"
             self.tW_tracks.setItem(row, 0, SortableTableItem(track.relative_path, track.relative_path.lower()))
             self.tW_tracks.setItem(row, 1, SortableTableItem(human_readable_size(track.size), track.size))
             self.tW_tracks.setItem(row, 2, SortableTableItem(track.modified_text, track.modified))

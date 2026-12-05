@@ -11,9 +11,9 @@ Cet exemple importe toutes les données d'un téléphone branché en USB.
 4. Cliquez sur le bouton *Recherche des fichiers OsmAnd* à côté de la liste. L'extension cherche le dossier OsmAnd sur
    le téléphone et copie les données. Si elle trouve plusieurs dossiers OsmAnd, choisissez-en un dans
    la liste : le plus récemment utilisé est présélectionné.
-5. Dans la fenêtre, toutes les traces enregistrées sont sélectionnées et les cases **Favoris**,
-   **Itinéraire** et **Notes audiovisuelles** sont cochées quand ces données existent. Décochez ce que vous ne voulez
-   pas.
+5. Dans la fenêtre, les traces enregistrées sont sélectionnées (les autres traces de `tracks/` sont aussi
+   listées : sélectionnez celles que vous voulez) et les cases **Favoris**, **Itinéraire** et **Notes
+   audiovisuelles** sont cochées quand ces données existent. Décochez ce que vous ne voulez pas.
 6. **Choisissez le dossier de destination** sur votre ordinateur, puis cliquez sur **OK**.
 
 À la fin, les couches sont rangées par groupes dans le panneau **Couches**, la carte est zoomée sur les

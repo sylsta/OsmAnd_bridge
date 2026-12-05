@@ -1,0 +1,54 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<gpx version="1.1" creator="OsmAnd~ 4.8.6" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>Pic Saint-Loup</name>
+  </metadata>
+  <wpt lat="43.7882" lon="3.8171">
+    <ele>650</ele>
+    <name>Summit</name>
+    <extensions>
+      <osmand:icon>special_star</osmand:icon>
+      <osmand:background>circle</osmand:background>
+      <osmand:color>#e044bb</osmand:color>
+    </extensions>
+  </wpt>
+  <trk>
+    <name>Pic Saint-Loup</name>
+    <trkseg>
+      <trkpt lat="43.7795" lon="3.81">
+        <ele>180</ele>
+      </trkpt>
+      <trkpt lat="43.781" lon="3.8115">
+        <ele>230</ele>
+      </trkpt>
+      <trkpt lat="43.7826" lon="3.8131">
+        <ele>290</ele>
+      </trkpt>
+      <trkpt lat="43.7841" lon="3.8142">
+        <ele>350</ele>
+      </trkpt>
+      <trkpt lat="43.7853" lon="3.815">
+        <ele>410</ele>
+      </trkpt>
+      <trkpt lat="43.7862" lon="3.8158">
+        <ele>470</ele>
+      </trkpt>
+      <trkpt lat="43.787" lon="3.8163">
+        <ele>530</ele>
+      </trkpt>
+      <trkpt lat="43.7876" lon="3.8167">
+        <ele>580</ele>
+      </trkpt>
+      <trkpt lat="43.788" lon="3.817">
+        <ele>620</ele>
+      </trkpt>
+      <trkpt lat="43.7882" lon="3.8171">
+        <ele>650</ele>
+      </trkpt>
+    </trkseg>
+    <extensions>
+      <osmand:color>#1010a0</osmand:color>
+      <osmand:width>bold</osmand:width>
+    </extensions>
+  </trk>
+</gpx>

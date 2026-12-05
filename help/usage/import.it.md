@@ -13,7 +13,7 @@ quella che contiene `itinerary.gpx`, `tracks/`, `favorites/` e `avnotes/`. Sul t
 `Android/media/net.osmand.plus/files` (o `net.osmand` per la versione gratuita), nella memoria interna
 o sulla scheda SD.
 
-Appena viene scelta una cartella valida, la finestra elenca le tracce registrate e spunta le caselle dei
+Appena viene scelta una cartella valida, la finestra elenca le tracce (con quelle registrate selezionate) e spunta le caselle dei
 dati trovati.
 
 ## Dal telefono (MTP)
@@ -50,7 +50,7 @@ Scegliete la cartella da importare, oppure annullate.
 
 ### Copia
 
-Su Linux e Windows, il plugin copia `avnotes/`, `tracks/rec/`, `favorites/` e `itinerary.gpx` dal
+Su Linux e Windows, il plugin copia `avnotes/`, `tracks/`, `favorites/` e `itinerary.gpx` dal
 telefono in una cartella temporanea, poi riempie la finestra come per una cartella locale. Su macOS, il
 telefono montato da MacDroid viene letto direttamente.
 

@@ -8,7 +8,7 @@ hide:
 ![OsmAnd bridge 标志](assets/OsmAnd_logo.png){ align=right width=96 }
 
 **OsmAnd bridge** 是一个 QGIS 插件，用于把在 Android 手机上使用 [OsmAnd](https://osmand.net/) 野外采集的数据导入
-QGIS：记录的轨迹、收藏夹、行程（地图标记）以及音频、视频和照片笔记。
+QGIS：轨迹（记录、规划或导入的）、收藏夹、行程（地图标记）以及音频、视频和照片笔记。
 
 插件可以直接读取通过 USB 连接的手机中的数据，也可以读取复制到电脑上的 OsmAnd 文件夹。地理数据保存在一个
 **GeoPackage** 文件中；音频、视频和照片笔记以原始格式复制，并放置在地图上。
@@ -20,7 +20,7 @@ QGIS：记录的轨迹、收藏夹、行程（地图标记）以及音频、视�
 
 | OsmAnd 数据 | 在 OsmAnd 文件夹中的位置 | QGIS 中的结果 |
 |---|---|---|
-| 记录的轨迹 | `tracks/rec/*.gpx`、`tracks/rec/<yyyy-mm>/*.gpx` | 轨迹、轨迹点、航点…… |
+| GPX 轨迹 | `tracks/rec/`（记录的）以及 `tracks/` 的其他文件夹（规划的路线、导入的轨迹……） | 轨迹、轨迹点、航点…… |
 | 收藏夹 | `favorites/favorites.gpx`、`favorites/favorites-<分组>.gpx` | 每个收藏分组一个图层 |
 | 行程（地图标记） | `itinerary.gpx` | 行程图层 |
 | 音频、视频和照片笔记 | `avnotes/` | 音频、视频和照片点图层 |

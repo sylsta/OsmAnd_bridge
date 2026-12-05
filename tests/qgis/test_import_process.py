@@ -8,12 +8,14 @@ qgis/qgis Docker image used in CI):
     python -m pytest tests/qgis
 """
 
+import shutil
 import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
+from osgeo import gdal
 from qgis.core import (
     QgsExpression,
     QgsExpressionContext,
@@ -32,6 +34,7 @@ start_app()
 
 from OsmAnd_bridge.core.geopackage import create_empty_gpkg_layer  # noqa: E402
 from OsmAnd_bridge.core.import_process import (  # noqa: E402
+    GPX_KIND_TRACK,
     PHOTO_URL_EXPRESSION,
     get_or_create_group,
     import_avnotes,
@@ -98,6 +101,51 @@ class TestImportGpx(unittest.TestCase):
         group = QgsProject.instance().layerTreeRoot().findGroup("Favorites")
         self.assertIsNotNone(group)
         self.assertIsNone(QgsProject.instance().layerTreeRoot().findGroup("Waypoints"))
+
+    def test_osmand_extensions_kept(self):
+        """OsmAnd <extensions> become osmand_* fields, even when they only appear late in the file."""
+        # the first osmand:speed of this track is on its 89th point
+        gpx = DIR_OSMAND_FILES / "tracks" / "rec" / "2024-03-14_15-36_Thu.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
+        layer = QgsVectorLayer(f"{self.dest_gpkg}|layername={gpx.stem}_track_points", "points", "ogr")
+        self.assertTrue(layer.isValid())
+        index = layer.fields().indexOf("osmand_speed")
+        self.assertGreaterEqual(index, 0)
+        self.assertTrue(any(f[index] not in (None, "") for f in layer.getFeatures()))
+
+        favorites = DIR_OSMAND_FILES / "favorites" / "favorites.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(favorites)))
+        layer = QgsVectorLayer(f"{self.dest_gpkg}|layername=favorites_waypoints", "fav", "ogr")
+        for field in ("osmand_color", "osmand_icon", "osmand_background"):
+            self.assertGreaterEqual(layer.fields().indexOf(field), 0, field)
+
+    def test_gdal_option_restored(self):
+        """GPX_USE_EXTENSIONS is only set while reading: the user's GDAL settings are left alone."""
+        gdal.SetConfigOption("GPX_USE_EXTENSIONS", None)
+        gpx = DIR_OSMAND_FILES / "tracks" / "rec" / "2024-03-14_15-36_Thu.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
+        self.assertIsNone(gdal.GetConfigOption("GPX_USE_EXTENSIONS"))
+
+    def test_import_other_track(self):
+        """A track outside tracks/rec/ (planned route, imported track) is a track too."""
+        gpx = DIR_OSMAND_FILES / "tracks" / "Hiking" / "Pic_Saint-Loup.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx), "Hiking_Pic_Saint-Loup", GPX_KIND_TRACK))
+        layer = QgsVectorLayer(f"{self.dest_gpkg}|layername=Hiking_Pic_Saint-Loup_tracks", "track", "ogr")
+        self.assertTrue(layer.isValid())
+        self.assertEqual(layer.featureCount(), 1)
+        self.assertGreaterEqual(layer.fields().indexOf("osmand_color"), 0)
+        root = QgsProject.instance().layerTreeRoot()
+        self.assertIsNotNone(root.findGroup("Tracks"))
+        self.assertIsNotNone(root.findGroup("Waypoints"))
+
+    def test_track_named_like_favorites(self):
+        """tracks/favorites.gpx is a track: it must not go to the Favorites group."""
+        gpx = Path(self.tmp_dir.name) / "favorites.gpx"
+        shutil.copy(DIR_OSMAND_FILES / "tracks" / "Hiking" / "Pic_Saint-Loup.gpx", gpx)
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx), "favorites", GPX_KIND_TRACK))
+        root = QgsProject.instance().layerTreeRoot()
+        self.assertIsNotNone(root.findGroup("Tracks"))
+        self.assertIsNone(root.findGroup("Favorites"))
 
     def test_missing_file(self):
         """A missing file imports nothing and does not raise."""

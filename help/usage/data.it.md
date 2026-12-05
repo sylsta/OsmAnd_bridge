@@ -1,11 +1,14 @@
 # Dati importati
 
-## Tracce registrate
+## Tracce
 
-La tabella elenca i file GPX registrati da OsmAnd in `tracks/rec/`, comprese le sottocartelle mensili
-(`tracks/rec/2026-12/…`) create quando OsmAnd è impostato per archiviare le tracce per mese. Per ogni
-traccia mostra il nome del file (con la sua sottocartella), la dimensione e la data dell'ultima
-modifica. Tutte le tracce sono selezionate per impostazione predefinita.
+La tabella elenca tutti i file GPX della cartella `tracks/` di OsmAnd e delle sue sottocartelle: prima le
+tracce registrate da OsmAnd in `tracks/rec/` (comprese le sottocartelle mensili come `tracks/rec/2026-12/…`,
+create quando OsmAnd archivia le tracce per mese), poi le altre tracce: percorsi pianificati con OsmAnd,
+tracce importate, cartelle vostre. Per ogni traccia mostra il percorso dentro `tracks/` (ad esempio
+`rec/2026-12/2026-12-05_16-55_Sat.gpx` o `Hiking/Pic_Saint-Loup.gpx`), la dimensione e la data dell'ultima
+modifica. Le tracce registrate sono selezionate per impostazione predefinita; selezionate le altre che
+volete con <kbd>Ctrl</kbd>+clic o <kbd>Maiusc</kbd>+clic.
 
 Ogni file GPX può contenere diversi tipi di oggetti. Viene creato un layer per ogni tipo non vuoto:
 
@@ -16,6 +19,10 @@ Ogni file GPX può contenere diversi tipi di oggetti. Viene creato un layer per 
 | Tracce | `<file>_tracks` | Tracce |
 | Punti del percorso | `<file>_route_points` | Punti del percorso |
 | Punti della traccia | `<file>_track_points` | Punti della traccia |
+
+Per una traccia registrata, i layer prendono il nome del file (`2026-12-05_16-55_Sat_tracks`). Per le altre
+tracce, il nome contiene anche le loro cartelle (`Hiking_Pic_Saint-Loup_tracks`), così due file con lo
+stesso nome in cartelle diverse non si sovrascrivono; se un nome è già usato, viene aggiunto `_2`, `_3`…
 
 ## Preferiti
 
@@ -34,6 +41,13 @@ Ogni file è importato nei propri layer (per esempio `favorites-Restaurants_wayp
 `itinerary.gpx` contiene i **marcatori della mappa** di OsmAnd. I suoi layer vanno nel gruppo
 **Itinerario**. OsmAnd riscrive questo file a ogni avvio, quindi spesso è vuoto: in quel caso non viene
 creato nulla.
+
+## Dati propri di OsmAnd
+
+OsmAnd salva i propri dati nei file GPX: velocità dei punti della traccia, colore, icona e indirizzo dei
+preferiti, colore e spessore delle tracce… Questi valori sono conservati in campi il cui nome inizia con
+`osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), anche quando compaiono solo
+molto avanti nel file.
 
 ## Note audio, video e foto
 

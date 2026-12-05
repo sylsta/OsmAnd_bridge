@@ -1,11 +1,14 @@
 # Dados importados
 
-## Trilhos gravados
+## Trilhos
 
-A tabela lista os ficheiros GPX gravados pelo OsmAnd em `tracks/rec/`, incluindo as subpastas mensais
-(`tracks/rec/2026-12/…`) criadas quando o OsmAnd está configurado para guardar os trilhos por mês. Para
-cada trilho mostra o nome do ficheiro (com a sua subpasta), o tamanho e a data da última modificação.
-Todos os trilhos estão selecionados por omissão.
+A tabela lista todos os ficheiros GPX da pasta `tracks/` do OsmAnd e das suas subpastas: primeiro os trilhos
+gravados pelo OsmAnd em `tracks/rec/` (incluindo as subpastas mensais como `tracks/rec/2026-12/…`, criadas
+quando o OsmAnd guarda os trilhos por mês), depois os outros trilhos: rotas planeadas com o OsmAnd, trilhos
+importados, as suas próprias pastas. Para cada trilho mostra o caminho dentro de `tracks/` (por exemplo
+`rec/2026-12/2026-12-05_16-55_Sat.gpx` ou `Hiking/Pic_Saint-Loup.gpx`), o tamanho e a data da última
+modificação. Os trilhos gravados estão selecionados por omissão; selecione os outros que quiser com
+<kbd>Ctrl</kbd>+clique ou <kbd>Shift</kbd>+clique.
 
 Cada ficheiro GPX pode conter vários tipos de objetos. É criada uma camada por cada tipo não vazio:
 
@@ -16,6 +19,10 @@ Cada ficheiro GPX pode conter vários tipos de objetos. É criada uma camada por
 | Trilhos | `<ficheiro>_tracks` | Trilhos |
 | Pontos de rota | `<ficheiro>_route_points` | Pontos de rota |
 | Pontos de trilho | `<ficheiro>_track_points` | Pontos de trilho |
+
+Para um trilho gravado, as camadas têm o nome do ficheiro (`2026-12-05_16-55_Sat_tracks`). Para os outros
+trilhos, o nome inclui também as suas pastas (`Hiking_Pic_Saint-Loup_tracks`), para que dois ficheiros com o
+mesmo nome em pastas diferentes não se sobreponham; se um nome já estiver usado, é acrescentado `_2`, `_3`…
 
 ## Favoritos
 
@@ -34,6 +41,13 @@ Cada ficheiro é importado para as suas próprias camadas (por exemplo
 `itinerary.gpx` contém os **marcadores do mapa** do OsmAnd. As suas camadas vão para o grupo
 **Itinerário**. O OsmAnd reescreve este ficheiro em cada arranque, por isso está muitas vezes vazio:
 nesse caso não é criado nada.
+
+## Dados próprios do OsmAnd
+
+O OsmAnd guarda os seus próprios dados nos ficheiros GPX: velocidade dos pontos de trilho, cor, ícone e
+endereço dos favoritos, cor e espessura dos trilhos… Estes valores são mantidos em campos cujo nome começa
+por `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), mesmo quando só aparecem
+muito adiante no ficheiro.
 
 ## Notas de áudio, vídeo e fotografia
 

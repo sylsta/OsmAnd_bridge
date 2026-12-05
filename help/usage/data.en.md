@@ -1,11 +1,13 @@
 # Imported data
 
-## Recorded tracks
+## Tracks
 
-The table lists the GPX files recorded by OsmAnd in `tracks/rec/`, including its monthly sub-folders
-(`tracks/rec/2026-12/…`) created when OsmAnd is set to store tracks by month. For each track it shows
-the file name (with its sub-folder), its size and its last modification date. All tracks are selected
-by default.
+The table lists every GPX file of the OsmAnd `tracks/` folder and of its sub-folders: first the tracks
+recorded by OsmAnd in `tracks/rec/` (including monthly sub-folders such as `tracks/rec/2026-12/…`, created
+when OsmAnd stores tracks by month), then the other tracks: routes planned with OsmAnd, imported tracks,
+your own folders. For each track it shows its path in `tracks/` (e.g. `rec/2026-12/2026-12-05_16-55_Sat.gpx`
+or `Hiking/Pic_Saint-Loup.gpx`), its size and its last modification date. Recorded tracks are selected by
+default; select the other ones you want with <kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click.
 
 Each GPX file can hold several kinds of features. A layer is created for each kind that is not empty:
 
@@ -16,6 +18,10 @@ Each GPX file can hold several kinds of features. A layer is created for each ki
 | Tracks | `<file>_tracks` | Tracks |
 | Route points | `<file>_route_points` | Route points |
 | Track points | `<file>_track_points` | Track points |
+
+For a recorded track, the layers are named after the file (`2026-12-05_16-55_Sat_tracks`). For the other
+tracks, the name also holds their folders (`Hiking_Pic_Saint-Loup_tracks`), so that two files with the same
+name in different folders do not overwrite each other; if a name is already used, `_2`, `_3`… is added.
 
 ## Favorites
 
@@ -33,6 +39,13 @@ Every file is imported into its own layers (e.g. `favorites-Restaurants_waypoint
 
 `itinerary.gpx` holds the OsmAnd **map markers**. Its layers go to the **Itinerary** group. OsmAnd
 rewrites this file at every start, so it is often empty: nothing is created in that case.
+
+## OsmAnd data
+
+OsmAnd stores its own data in the GPX files: speed of the track points, colour, icon and address of
+favorites, colour and width of tracks… These values are kept in fields whose name starts with `osmand_`
+(`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), even when they only appear far into the
+file.
 
 ## Audio, video and photo notes
 

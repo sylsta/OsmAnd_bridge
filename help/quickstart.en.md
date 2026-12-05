@@ -10,8 +10,9 @@ This example imports everything from a phone connected by USB.
 4. Click the *Search for OsmAnd files* button next to the list. The plugin looks for the OsmAnd folder on the phone
    and copies the data. If it finds several OsmAnd folders, choose one in the list: the most recently
    used one is preselected.
-5. In the window, all recorded tracks are selected and the **Favorites**, **Itinerary** and
-   **AVnotes** boxes are ticked when such data exist. Untick what you do not want.
+5. In the window, the recorded tracks are selected (the other tracks of `tracks/` are listed too: select the
+   ones you want) and the **Favorites**, **Itinerary** and **AVnotes** boxes are ticked when such data
+   exist. Untick what you do not want.
 6. **Choose the destination folder** on your computer, then click **OK**.
 
 At the end, the layers are in groups in the **Layers** panel, the map is zoomed on the imported data

@@ -31,7 +31,7 @@ that holds `itinerary.gpx`, `tracks/`, `favorites/` and `avnotes/`. On the phone
 `Android/media/net.osmand.plus/files` (or `net.osmand` for the free version), in the internal storage
 or on the SD card.
 
-As soon as a valid folder is selected, the window lists the recorded tracks and ticks the boxes of the
+As soon as a valid folder is selected, the window lists the tracks (recorded ones selected) and ticks the boxes of the
 data found.
 
 ## From the phone (MTP)
@@ -65,7 +65,7 @@ import from, or cancel.
 
 ### Copy
 
-On Linux and Windows, the plugin copies `avnotes/`, `tracks/rec/`, `favorites/` and `itinerary.gpx`
+On Linux and Windows, the plugin copies `avnotes/`, `tracks/`, `favorites/` and `itinerary.gpx`
 from the phone to a temporary folder, then fills the window as for a local folder. On macOS, the
 phone mounted by MacDroid is read directly.
 

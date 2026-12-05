@@ -10,8 +10,9 @@ Este exemplo importa todos os dados de um telemóvel ligado por USB.
 4. Clique no botão *Procurar ficheiros OsmAnd* junto à lista. O plugin procura a pasta do OsmAnd no
    telemóvel e copia os dados. Se encontrar várias pastas do OsmAnd, escolha uma na lista: a usada mais
    recentemente está pré-selecionada.
-5. Na janela, todos os trilhos gravados estão selecionados e as caixas **Favoritos**, **Itinerário** e
-   **Notas audiovisuais** estão assinaladas quando esses dados existem. Desmarque o que não quiser.
+5. Na janela, os trilhos gravados estão selecionados (os outros trilhos de `tracks/` também são listados:
+   selecione os que quiser) e as caixas **Favoritos**, **Itinerário** e **Notas audiovisuais** estão
+   assinaladas quando esses dados existem. Desmarque o que não quiser.
 6. **Escolha a pasta de destino** no computador e clique em **OK**.
 
 No fim, as camadas estão organizadas em grupos no painel **Camadas**, o mapa fica centrado nos dados

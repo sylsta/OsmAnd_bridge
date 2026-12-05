@@ -50,7 +50,15 @@ from qgis.PyQt.QtWidgets import QAction, QApplication, QMessageBox, QProgressBar
 from .__about__ import DIR_PLUGIN_ROOT, __icon_path__, __title__, __uri_documentation__, __version__
 from .core.favorites import find_favorites_files
 from .core.geopackage import create_empty_gpkg_layer
-from .core.import_process import import_avnotes, import_gpx_track_file, move_to_group
+from .core.import_process import (
+    GPX_KIND_FAVORITES,
+    GPX_KIND_ITINERARY,
+    GPX_KIND_TRACK,
+    import_avnotes,
+    import_gpx_track_file,
+    move_to_group,
+)
+from .core.tracks import track_layer_prefix, unique_name
 from .gui.dlg_import import OsmAndBridgeImportDialog
 from .gui.dlg_settings import PlgOptionsFactory
 from .toolbelt import PlgLogger, PlgOptionsManager
@@ -304,6 +312,8 @@ class OsmAndBridge:
 
         # files that could not be imported: the import goes on with the next files
         failed = []
+        # GeoPackage layer name prefixes used by this import: two files must not share one
+        used_prefixes = set()
 
         # favorites gpx files: one per favorites group (favorites.gpx, favorites-<group>.gpx...)
         if self.dlg_import.cB_favorites.isChecked():
@@ -312,7 +322,8 @@ class OsmAndBridge:
                 self.log(
                     message=self.tr("Importing favorites ({file})").format(file=file), log_level=Qgis.Info, push=True
                 )
-                if not import_gpx_track_file(self, str(favorites_file)):
+                prefix = unique_name(favorites_file.stem, used_prefixes)
+                if not import_gpx_track_file(self, str(favorites_file), prefix, GPX_KIND_FAVORITES):
                     self._log_error(
                         self.tr("Something went wrong while importing favorites ({file})").format(file=file)
                     )
@@ -323,12 +334,13 @@ class OsmAndBridge:
         if self.dlg_import.cB_itinerary.isChecked():
             file = "itinerary.gpx"
             self.log(message=self.tr("Importing itinerary ({file})").format(file=file), log_level=Qgis.Info, push=True)
-            if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}"):
+            prefix = unique_name("itinerary", used_prefixes)
+            if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}", prefix, GPX_KIND_ITINERARY):
                 self._log_error(self.tr("Something went wrong while importing itinerary ({file})").format(file=file))
                 failed.append(file)
         PlgLogger.clear_message_bar()
 
-        # selected gpx track files
+        # selected gpx track files; the table shows their path relative to tracks/
         selected_tracks = [item for item in self.dlg_import.tW_tracks.selectedItems() if item.column() == 0]
         progress_message_bar = self.iface.messageBar().createMessage(self.tr("Importing track files..."))
         progress = QProgressBar()
@@ -341,12 +353,13 @@ class OsmAndBridge:
         self.iface.messageBar().pushWidget(progress_message_bar, Qgis.Info)
 
         for j, track_item in enumerate(selected_tracks, start=1):
-            gpx_file = f"{self.osmand_root_path}/tracks/rec/{track_item.text()}"
-            result = import_gpx_track_file(self, gpx_file)
+            gpx_file = f"{self.osmand_root_path}/tracks/{track_item.text()}"
+            prefix = unique_name(track_layer_prefix(track_item.text()), used_prefixes)
+            result = import_gpx_track_file(self, gpx_file, prefix, GPX_KIND_TRACK)
             progress.setValue(j)
             if not result:
                 self._log_error(self.tr("Something went wrong while importing {track}").format(track=track_item.text()))
-                failed.append(f"tracks/rec/{track_item.text()}")
+                failed.append(f"tracks/{track_item.text()}")
         PlgLogger.clear_message_bar()
 
         # map background, only if the project has no OSM tile layer yet

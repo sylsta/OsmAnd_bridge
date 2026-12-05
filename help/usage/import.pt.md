@@ -13,7 +13,7 @@ contém `itinerary.gpx`, `tracks/`, `favorites/` e `avnotes/`. No telemóvel é 
 `Android/media/net.osmand.plus/files` (ou `net.osmand` para a versão gratuita), na memória interna ou no
 cartão SD.
 
-Logo que é escolhida uma pasta válida, a janela lista os trilhos gravados e assinala as caixas dos dados
+Logo que é escolhida uma pasta válida, a janela lista os trilhos (com os gravados selecionados) e assinala as caixas dos dados
 encontrados.
 
 ## A partir do telemóvel (MTP)
@@ -49,7 +49,7 @@ Escolha a pasta a importar, ou cancele.
 
 ### Cópia
 
-Em Linux e Windows, o plugin copia `avnotes/`, `tracks/rec/`, `favorites/` e `itinerary.gpx` do
+Em Linux e Windows, o plugin copia `avnotes/`, `tracks/`, `favorites/` e `itinerary.gpx` do
 telemóvel para uma pasta temporária e preenche a janela como para uma pasta local. Em macOS, o telemóvel
 montado pelo MacDroid é lido diretamente.
 

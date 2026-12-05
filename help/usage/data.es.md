@@ -1,11 +1,14 @@
 # Datos importados
 
-## Trazas grabadas
+## Trazas
 
-La tabla lista los archivos GPX grabados por OsmAnd en `tracks/rec/`, incluidas sus subcarpetas
-mensuales (`tracks/rec/2026-12/…`) creadas cuando OsmAnd está configurado para guardar las trazas por
-mes. Para cada traza muestra el nombre del archivo (con su subcarpeta), su tamaño y su fecha de última
-modificación. Todas las trazas están seleccionadas por defecto.
+La tabla lista todos los archivos GPX de la carpeta `tracks/` de OsmAnd y de sus subcarpetas: primero las
+trazas grabadas por OsmAnd en `tracks/rec/` (incluidas las subcarpetas mensuales como
+`tracks/rec/2026-12/…`, creadas cuando OsmAnd guarda las trazas por mes) y después las demás trazas: rutas
+planificadas con OsmAnd, trazas importadas, sus propias carpetas. Para cada traza muestra su ruta dentro de
+`tracks/` (por ejemplo `rec/2026-12/2026-12-05_16-55_Sat.gpx` o `Hiking/Pic_Saint-Loup.gpx`), su tamaño y su
+fecha de última modificación. Las trazas grabadas están seleccionadas por defecto; seleccione las demás que
+desee con <kbd>Ctrl</kbd>+clic o <kbd>Mayús</kbd>+clic.
 
 Cada archivo GPX puede contener varios tipos de objetos. Se crea una capa por cada tipo no vacío:
 
@@ -16,6 +19,11 @@ Cada archivo GPX puede contener varios tipos de objetos. Se crea una capa por ca
 | Trazas | `<archivo>_tracks` | Trazas |
 | Puntos de ruta | `<archivo>_route_points` | Puntos de ruta |
 | Puntos de traza | `<archivo>_track_points` | Puntos de traza |
+
+Para una traza grabada, las capas llevan el nombre del archivo (`2026-12-05_16-55_Sat_tracks`). Para las
+demás trazas, el nombre incluye también sus carpetas (`Hiking_Pic_Saint-Loup_tracks`), para que dos archivos
+con el mismo nombre en carpetas distintas no se sobrescriban; si un nombre ya está en uso, se añade `_2`,
+`_3`…
 
 ## Favoritos
 
@@ -34,6 +42,13 @@ el grupo **Favoritos**.
 `itinerary.gpx` contiene los **marcadores del mapa** de OsmAnd. Sus capas van al grupo **Itinerario**.
 OsmAnd reescribe este archivo en cada inicio, por lo que a menudo está vacío: en ese caso no se crea
 nada.
+
+## Datos propios de OsmAnd
+
+OsmAnd guarda sus propios datos en los archivos GPX: velocidad de los puntos de traza, color, icono y
+dirección de los favoritos, color y grosor de las trazas… Estos valores se conservan en campos cuyo nombre
+empieza por `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), incluso cuando
+solo aparecen muy adentro del archivo.
 
 ## Notas de audio, vídeo y foto
 

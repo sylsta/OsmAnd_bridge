@@ -26,6 +26,7 @@ import os
 import pathlib
 import shutil
 import traceback
+from contextlib import contextmanager
 
 import qgis
 from qgis.core import (
@@ -221,65 +222,68 @@ def import_avnotes(self: object, source_path: str) -> bool:
             del layer[0]
 
 
-def import_gpx_track_file(self: object, filename: str) -> bool:
+@contextmanager
+def gdal_config_option(key: str, value: str):
+    """Set a GDAL configuration option for the duration of a ``with`` block, then restore it."""
+    try:
+        from osgeo import gdal
+    except ImportError:  # not expected inside QGIS
+        yield
+        return
+    previous = gdal.GetConfigOption(key)
+    gdal.SetConfigOption(key, value)
+    try:
+        yield
+    finally:
+        gdal.SetConfigOption(key, previous)
+
+
+GPX_KIND_TRACK = "track"
+GPX_KIND_FAVORITES = "favorites"
+GPX_KIND_ITINERARY = "itinerary"
+
+
+def gpx_kind_from_file_name(filename: str) -> str:
+    """Guess what an OsmAnd GPX file holds from its name (favorites, itinerary or track)."""
+    path = pathlib.Path(filename)
+    if is_favorites_file_name(path.name):
+        return GPX_KIND_FAVORITES
+    if path.name.lower() == "itinerary.gpx":
+        return GPX_KIND_ITINERARY
+    return GPX_KIND_TRACK
+
+
+def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None, kind: str = None) -> bool:
     """
-    Iterate thru gpx file layers. if not empty, add layer to corresponding group
+    Iterate thru gpx file layers. if not empty, add layer to corresponding group.
+
+    OsmAnd stores its own data in GPX <extensions> elements (osmand:speed of track
+    points, osmand:color, osmand:icon and osmand:address of favorites...). The GDAL
+    GPX driver turns them into fields (e.g. "osmand_speed"), but only for the
+    extensions found in the first records, unless GPX_USE_EXTENSIONS=YES makes it
+    read the whole file: this configuration option is set while reading.
+
     :param self: Class instance
     :type self: QgsInterface
     :param filename: full gpx file path
     :type filename: str
+    :param layer_prefix: prefix of the GeoPackage layer names; defaults to the file name
+    :type layer_prefix: str
+    :param kind: GPX_KIND_TRACK, GPX_KIND_FAVORITES or GPX_KIND_ITINERARY, which decides
+        the layer group; guessed from the file name when not given. A track stored as
+        tracks/favorites.gpx must be imported with GPX_KIND_TRACK.
+    :type kind: str
     :return: result of the operation
     :rtype: bool
     """
     try:
-        prefix = pathlib.Path(filename).stem
-        # list of type of items that can be found in gpx files and their translations for group naming
-        names = [
-            ["waypoints", QCoreApplication.translate("OsmAndBridge", "Waypoints")],
-            ["routes", QCoreApplication.translate("OsmAndBridge", "Routes")],
-            ["tracks", QCoreApplication.translate("OsmAndBridge", "Tracks")],
-            ["route_points", QCoreApplication.translate("OsmAndBridge", "Route points")],
-            ["track_points", QCoreApplication.translate("OsmAndBridge", "Track points")],
-        ]
-
-        for name in names:
-            # prepare gpx layer
-            uri = f"{filename}|layername={name[0]}"
-            sublayer = QgsVectorLayer(uri, name[0], "ogr")
-            if sublayer.featureCount() > 0:
-                # load gpx layer
-                QgsProject.instance().addMapLayer(sublayer)
-                # set options to export it to gpkg
-                options = QgsVectorFileWriter.SaveVectorOptions()
-                options.layerName = f"{prefix}_{sublayer.name()}"
-                options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
-                context = QgsProject.instance().transformContext()
-                # do export
-                QgsVectorFileWriter.writeAsVectorFormatV2(sublayer, self.dest_gpkg, context, options)
-                # remove source layer
-                QgsProject.instance().removeMapLayer(sublayer)
-                # load new gpkg layer
-                uri = f"{self.dest_gpkg}|layername={options.layerName}"
-                new_sublayer = QgsVectorLayer(uri, options.layerName, "ogr")
-                QgsProject.instance().addMapLayer(new_sublayer)
-                # update layer extent and final extent of the mapCanvas
-                new_sublayer.updateExtents(True)
-                self.extent.combineExtentWith(new_sublayer.extent())
-
-                # put into a group layer
-                if is_favorites_file_name(pathlib.Path(filename).name):
-                    # "favorites" is the string already translated in every .ts file:
-                    # capitalise its translation rather than adding a new "Favorites"
-                    # string, so that the group name stays translated (e.g. "Favoris").
-                    old_name = QCoreApplication.translate("OsmAndBridge", "favorites")
-                    group_name = old_name[:1].upper() + old_name[1:]
-                    # groups named "favorites" by older versions of the plugin are renamed
-                    move_to_group(new_sublayer, get_or_create_group(group_name, legacy_names=(old_name,)))
-                elif prefix == "itinerary":
-                    move_to_group(new_sublayer, QCoreApplication.translate("OsmAndBridge", "Itinerary"))
-                else:
-                    move_to_group(new_sublayer, name[1])
-        return True
+        with gdal_config_option("GPX_USE_EXTENSIONS", "YES"):
+            return _import_gpx_layers(
+                self,
+                filename,
+                layer_prefix or pathlib.Path(filename).stem,
+                kind or gpx_kind_from_file_name(filename),
+            )
 
     except Exception as err:
         # keep the cause: the caller only shows "Something went wrong while importing ..."
@@ -288,6 +292,57 @@ def import_gpx_track_file(self: object, filename: str) -> bool:
             log_level=Qgis.Critical,
         )
         return False
+
+
+def _import_gpx_layers(self: object, filename: str, prefix: str, kind: str) -> bool:
+    """Copy the non-empty layers of a GPX file into the GeoPackage and sort them into groups."""
+    # list of type of items that can be found in gpx files and their translations for group naming
+    names = [
+        ["waypoints", QCoreApplication.translate("OsmAndBridge", "Waypoints")],
+        ["routes", QCoreApplication.translate("OsmAndBridge", "Routes")],
+        ["tracks", QCoreApplication.translate("OsmAndBridge", "Tracks")],
+        ["route_points", QCoreApplication.translate("OsmAndBridge", "Route points")],
+        ["track_points", QCoreApplication.translate("OsmAndBridge", "Track points")],
+    ]
+
+    for name in names:
+        # prepare gpx layer
+        uri = f"{filename}|layername={name[0]}"
+        sublayer = QgsVectorLayer(uri, name[0], "ogr")
+        if sublayer.featureCount() > 0:
+            # load gpx layer
+            QgsProject.instance().addMapLayer(sublayer)
+            # set options to export it to gpkg
+            options = QgsVectorFileWriter.SaveVectorOptions()
+            options.layerName = f"{prefix}_{sublayer.name()}"
+            options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
+            context = QgsProject.instance().transformContext()
+            # do export
+            QgsVectorFileWriter.writeAsVectorFormatV2(sublayer, self.dest_gpkg, context, options)
+            # remove source layer
+            QgsProject.instance().removeMapLayer(sublayer)
+            # load new gpkg layer
+            uri = f"{self.dest_gpkg}|layername={options.layerName}"
+            new_sublayer = QgsVectorLayer(uri, options.layerName, "ogr")
+            QgsProject.instance().addMapLayer(new_sublayer)
+            # update layer extent and final extent of the mapCanvas
+            new_sublayer.updateExtents(True)
+            self.extent.combineExtentWith(new_sublayer.extent())
+
+            # put into a group layer
+            if kind == GPX_KIND_FAVORITES:
+                # "favorites" is the string already translated in every .ts file:
+                # capitalise its translation rather than adding a new "Favorites"
+                # string, so that the group name stays translated (e.g. "Favoris").
+                old_name = QCoreApplication.translate("OsmAndBridge", "favorites")
+                group_name = old_name[:1].upper() + old_name[1:]
+                # groups named "favorites" by older versions of the plugin are renamed
+                move_to_group(new_sublayer, get_or_create_group(group_name, legacy_names=(old_name,)))
+            elif kind == GPX_KIND_ITINERARY:
+                move_to_group(new_sublayer, QCoreApplication.translate("OsmAndBridge", "Itinerary"))
+            else:
+                move_to_group(new_sublayer, name[1])
+    return True
 
 
 def get_or_create_group(group_name: str, root=None, legacy_names: tuple = ()):

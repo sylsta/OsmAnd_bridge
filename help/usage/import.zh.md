@@ -10,7 +10,7 @@
 `avnotes/` 的文件夹。在手机上它通常位于内部存储或 SD 卡的 `Android/media/net.osmand.plus/files`（免费版为
 `net.osmand`）。
 
-选中有效文件夹后，窗口会列出记录的轨迹，并勾选找到的数据对应的复选框。
+选中有效文件夹后，窗口会列出轨迹（已选中记录的轨迹），并勾选找到的数据对应的复选框。
 
 ## 从手机导入（MTP）
 
@@ -39,7 +39,7 @@ Android/obb/net.osmand*/files
 
 ### 复制
 
-在 Linux 和 Windows 上，插件会把 `avnotes/`、`tracks/rec/`、`favorites/` 和 `itinerary.gpx` 从手机复制到临时文件夹，
+在 Linux 和 Windows 上，插件会把 `avnotes/`、`tracks/`、`favorites/` 和 `itinerary.gpx` 从手机复制到临时文件夹，
 然后像本地文件夹一样填充窗口。在 macOS 上，直接读取由 MacDroid 挂载的手机。
 
 !!! warning "请耐心等待"
