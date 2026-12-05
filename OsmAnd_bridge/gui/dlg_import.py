@@ -28,7 +28,7 @@ import re
 import subprocess
 import tempfile
 
-from qgis.core import Qgis, QgsMessageLog, QgsProject
+from qgis.core import Qgis, QgsMessageLog, QgsProject, QgsVectorLayer
 from qgis.gui import QgsFileWidget
 from qgis.PyQt import QtWidgets, uic
 from qgis.PyQt.QtCore import QCoreApplication, QItemSelectionModel, Qt
@@ -48,9 +48,17 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ..__about__ import DIR_PLUGIN_ROOT
+from ..core.already_imported import (
+    SOURCE_SHA1_PROPERTY,
+    ProjectLayer,
+    file_sha1,
+    imported_note_names,
+    unchanged_files,
+)
 from ..core.avnotes import media_type_from_file_name
 from ..core.device_source import DeviceSource, tracks_from_listing
 from ..core.favorites import find_favorites_files
+from ..core.import_process import select_avnotes
 from ..core.mtp_backend import load_mtp_backend
 from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
 from ..core.tracks import SOURCE_PROPERTY, already_imported, find_tracks, human_readable_size, is_recorded_track
@@ -147,6 +155,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self._tmp_dir = None
         #: tracks of the table already imported into the project (paths relative to tracks/)
         self.imported_tracks = set()
+        #: AV notes already in the project (file names), not imported again
+        self.imported_avnotes = set()
 
         # Manage table view of tracks
         self.tW_tracks.setColumnCount(3)
@@ -757,7 +767,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                     )
                     if tracks:
                         self.imported_tracks = already_imported(
-                            (t.relative_path for t in tracks), self._project_layers()
+                            (t.relative_path for t in tracks),
+                            [(layer.source, layer.gpkg_layer) for layer in self._project_layers()],
                         )
                         if self.imported_tracks:
                             QgsMessageLog.logMessage(
@@ -810,6 +821,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 self.cB_itinerary.setChecked(False)
 
             # AV notes checkbox
+            avnotes_names = None
             try:
                 if device is not None:  # on a phone, AV notes are listed but not copied yet
                     avnotes_names = device.avnotes
@@ -836,17 +848,67 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             except Exception:
                 QgsMessageLog.logMessage(self.tr("No AV note file(s) to import."), self.plugin_name, level=Qgis.Warning)
 
+            # data already in the project: not ticked by default
+            self._mark_already_imported(avnotes_names or [])
+
         self.enable_ok_button()
 
     @staticmethod
     def _project_layers() -> list:
-        """(source file, GeoPackage layer name) of every layer of the project (see already_imported)."""
+        """The layers of the project, as core.already_imported needs them (ProjectLayer list)."""
         layers = []
         for layer in QgsProject.instance().mapLayers().values():
             source = layer.customProperty(SOURCE_PROPERTY)
+            sha1 = layer.customProperty(SOURCE_SHA1_PROPERTY)
             match = re.search(r"\|layername=([^|]+)", layer.source())
-            layers.append((source if isinstance(source, str) else None, match.group(1) if match else None))
+            info = ProjectLayer(
+                source if isinstance(source, str) else None,
+                sha1 if isinstance(sha1, str) else None,
+                match.group(1) if match else None,
+            )
+            if info.is_avnotes and isinstance(layer, QgsVectorLayer):
+                index = layer.fields().indexOf("filename")
+                if index >= 0:
+                    info.note_names = frozenset(str(v) for v in layer.uniqueValues(index) if v not in (None, ""))
+            layers.append(info)
         return layers
+
+    def _mark_already_imported(self, avnotes_names: list) -> None:
+        """Untick the favorites, itinerary and AV notes already in the project, and say so in a tooltip.
+
+        Favorites and itinerary: already imported when their content is the same (SHA-1).
+        AV notes: those already in the project are not imported again; the box is unticked
+        when there is no new note.
+        """
+        root = self.QgsFW_osmand_root_path.filePath()
+        layers = self._project_layers()
+        already = self.tr("Already imported into this project")
+
+        files = {
+            self.cB_favorites: {f"favorites/{f.name}": file_sha1(str(f)) for f in find_favorites_files(root)},
+            self.cB_itinerary: {"itinerary.gpx": file_sha1(os.path.join(root, "itinerary.gpx"))},
+        }
+        for check_box, sources in files.items():
+            check_box.setToolTip("")
+            if check_box.isEnabled() and sources and unchanged_files(sources, layers) == set(sources):
+                check_box.setChecked(False)
+                check_box.setToolTip(already)
+
+        self.imported_avnotes = set()
+        self.cB_AVnotes.setToolTip("")
+        if self.cB_AVnotes.isEnabled():
+            notes, _ = select_avnotes(n for n in avnotes_names if media_type_from_file_name(n))
+            names = {name for name, _ in notes}
+            self.imported_avnotes = names & imported_note_names(layers)
+            if names and names <= self.imported_avnotes:
+                self.cB_AVnotes.setChecked(False)
+                self.cB_AVnotes.setToolTip(already)
+            elif self.imported_avnotes:
+                self.cB_AVnotes.setToolTip(
+                    self.tr(
+                        "{new} new AV note(s): the {old} already in this project will not be imported again."
+                    ).format(new=len(names - self.imported_avnotes), old=len(self.imported_avnotes))
+                )
 
     def fill_tracks_table(self, tracks: list) -> None:
         """Fill the track table, one row per recorded track.

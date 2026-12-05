@@ -42,11 +42,16 @@ versions récentes d'OsmAnd enregistrent un fichier par groupe de favoris :
 Chaque fichier est importé dans ses propres couches (par exemple `favorites-Restaurants_waypoints`),
 toutes dans le groupe **Favoris**.
 
+Si ces favoris sont déjà dans le projet courant avec le même contenu, la case n'est pas cochée (infobulle
+*Déjà importée dans ce projet*). Des favoris modifiés depuis sont réimportés.
+
 ## Itinéraire
 
 `itinerary.gpx` contient les **marqueurs de carte** d'OsmAnd. Ses couches vont dans le groupe
 **Itinéraire**. OsmAnd réécrit ce fichier à chaque démarrage, il est donc souvent vide : rien n'est
 créé dans ce cas.
+
+Si le même itinéraire est déjà dans le projet courant, la case n'est pas cochée.
 
 ## Données propres à OsmAnd
 
@@ -93,3 +98,6 @@ note (format actuel seulement) dans le champ `date`.
     importée, et un avertissement liste ces fichiers.
 
 Les fichiers multimédias sont copiés dans le sous-dossier `avnotes/` du dossier de destination.
+
+Les notes AV déjà présentes dans le projet courant ne sont pas réimportées : seules les nouvelles le sont
+(l'infobulle de la case donne leur nombre). S'il n'y a aucune nouvelle note, la case n'est pas cochée.

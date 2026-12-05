@@ -247,6 +247,10 @@ In rare cases, it can cause Qgis to crash.</source>
 <context>
     <name>OsmAndBridgeImportDialog</name>
     <message>
+        <source>{new} new AV note(s): the {old} already in this project will not be imported again.</source>
+        <translation>Новых AV-заметок: {new}; уже имеющиеся в проекте ({old}) повторно не импортируются.</translation>
+    </message>
+    <message>
         <source>Already imported into this project</source>
         <translation>Уже импортирован в этот проект</translation>
     </message>

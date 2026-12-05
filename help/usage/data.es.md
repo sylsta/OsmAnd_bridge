@@ -41,11 +41,17 @@ Las versiones recientes de OsmAnd guardan un archivo por grupo de favoritos:
 Cada archivo se importa en sus propias capas (por ejemplo `favorites-Restaurants_waypoints`), todas en
 el grupo **Favoritos**.
 
+Si estos favoritos ya están en el proyecto actual con el mismo contenido, la casilla no se marca
+(información emergente *Ya importada en este proyecto*). Los favoritos modificados desde entonces se
+vuelven a importar.
+
 ## Itinerario
 
 `itinerary.gpx` contiene los **marcadores del mapa** de OsmAnd. Sus capas van al grupo **Itinerario**.
 OsmAnd reescribe este archivo en cada inicio, por lo que a menudo está vacío: en ese caso no se crea
 nada.
+
+Si el mismo itinerario ya está en el proyecto actual, la casilla no se marca.
 
 ## Datos propios de OsmAnd
 
@@ -92,3 +98,6 @@ formato actual) en el campo `date`.
     lista esos archivos.
 
 Los archivos multimedia se copian en la subcarpeta `avnotes/` de la carpeta de destino.
+
+Las notas audiovisuales que ya están en el proyecto actual no se vuelven a importar: solo las nuevas (la
+información emergente de la casilla indica cuántas). Si no hay ninguna nota nueva, la casilla no se marca.

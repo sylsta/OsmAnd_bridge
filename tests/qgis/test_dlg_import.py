@@ -147,6 +147,42 @@ class TestImportDialog(unittest.TestCase):
         finally:
             QgsProject.instance().removeAllMapLayers()
 
+    def test_favorites_itinerary_avnotes_already_imported(self):
+        """Unchanged favorites: unticked; changed itinerary: ticked; only the new AV notes imported."""
+        from qgis.core import QgsFeature, QgsProject, QgsVectorLayer
+
+        from OsmAnd_bridge.core.already_imported import SOURCE_SHA1_PROPERTY, file_sha1
+        from OsmAnd_bridge.core.tracks import SOURCE_PROPERTY
+
+        project = QgsProject.instance()
+        for name in ("favorites.gpx", "favorites-Restaurants.gpx"):
+            layer = QgsVectorLayer("Point?crs=EPSG:4326", name, "memory")
+            layer.setCustomProperty(SOURCE_PROPERTY, f"favorites/{name}")
+            layer.setCustomProperty(SOURCE_SHA1_PROPERTY, file_sha1(str(DIR_OSMAND_FILES / "favorites" / name)))
+            project.addMapLayer(layer)
+        itinerary = QgsVectorLayer("Point?crs=EPSG:4326", "itinerary", "memory")
+        itinerary.setCustomProperty(SOURCE_PROPERTY, "itinerary.gpx")
+        itinerary.setCustomProperty(SOURCE_SHA1_PROPERTY, "rewritten since")
+        project.addMapLayer(itinerary)
+        notes = QgsVectorLayer("Point?crs=EPSG:4326&field=filename:string", "Picture notes", "memory")
+        notes.setCustomProperty(SOURCE_PROPERTY, "avnotes")
+        feature = QgsFeature(notes.fields())
+        feature.setAttribute("filename", "xVygQgkE--.1.jpg")
+        notes.dataProvider().addFeatures([feature])
+        project.addMapLayer(notes)
+        try:
+            self.open_folder(str(DIR_OSMAND_FILES))
+            self.assertTrue(self.dialog.cB_favorites.isEnabled())
+            self.assertFalse(self.dialog.cB_favorites.isChecked())
+            self.assertTrue(self.dialog.cB_favorites.toolTip())
+            self.assertTrue(self.dialog.cB_itinerary.isChecked())
+            self.assertEqual(self.dialog.cB_itinerary.toolTip(), "")
+            self.assertTrue(self.dialog.cB_AVnotes.isChecked())  # 4 new notes
+            self.assertEqual(self.dialog.imported_avnotes, {"xVygQgkE--.1.jpg"})
+            self.assertIn("4", self.dialog.cB_AVnotes.toolTip())
+        finally:
+            project.removeAllMapLayers()
+
     def test_folder_without_data(self):
         with tempfile.TemporaryDirectory() as empty:
             self.open_folder(empty)

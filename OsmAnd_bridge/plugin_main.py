@@ -338,7 +338,16 @@ class OsmAndBridge:
         used_prefixes = set()
 
         if self.dlg_import.cB_AVnotes.isChecked():
-            jobs.append(ImportJob(JOB_AVNOTES, "avnotes", f"{root}/avnotes", from_device=device_source is not None))
+            jobs.append(
+                ImportJob(
+                    JOB_AVNOTES,
+                    "avnotes",
+                    f"{root}/avnotes",
+                    from_device=device_source is not None,
+                    # notes already in the project are not imported again
+                    skip_names=frozenset(self.dlg_import.imported_avnotes),
+                )
+            )
 
         # favorites gpx files: one per favorites group (favorites.gpx, favorites-<group>.gpx...)
         if self.dlg_import.cB_favorites.isChecked():

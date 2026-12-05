@@ -12,6 +12,7 @@ Unreleased
 
 ### Added
 
+- Favorites and itinerary already in the current project with the same content (SHA-1 kept on the layers, property `osmand_bridge/source_sha1`) are not ticked by default; AV notes already in the project are not imported again, only the new ones (the box is unticked when there is none)
 - Tracks already imported into the current project are greyed out in the tracks table (tooltip) and not selected by default. The imported layers keep the file they come from (layer custom property `osmand_bridge/source`); for projects made by former versions, recorded tracks are recognised by their layer names
 - Tracks outside `tracks/rec/` (planned routes, imported tracks, user folders) are listed in the tracks table; recorded tracks stay selected by default. Their layer names start with their folders (`Hiking_Pic_Saint-Loup_tracks`), and a name already used in the same import gets `_2`, `_3`…
 - OsmAnd data stored in the GPX `<extensions>` (speed, colour, icon, address…) are kept as `osmand_*` fields, even when they only appear late in the file: GDAL then reads a copy of the file with `xmlns:ogr` on its root element, since `GPX_USE_EXTENSIONS` alone creates the fields but leaves them empty
@@ -34,6 +35,7 @@ Unreleased
 - "Select all" is greyed out when every track is selected, "Clear selection" when none is; a click in the tracks table selects the whole row
 ### Fixed
 
+- GDAL 4 readiness: creating the GeoPackage gives the same error whether GDAL exceptions are enabled or not
 - AV notes were not imported at all when the destination folder was the OsmAnd folder itself (each note was copied onto itself: `SameFileError`); a note file that cannot be copied no longer stops the other notes, and is listed with the files not imported
 - Closing the project or opening another one during the (background) import overwrote the file of the first project with the second one: the import is now cancelled, and nothing is added to the new project
 - The zoom on the imported data used their WGS 84 extent in the CRS of the map: wrong place for a project in another CRS (e.g. Lambert 93)

@@ -12,16 +12,26 @@ import os
 import traceback
 from contextlib import nullcontext
 from dataclasses import dataclass, field
-from typing import Callable, List, Optional
+from typing import Callable, FrozenSet, List, Optional
 
 from qgis.core import Qgis, QgsTask
 
 from ..toolbelt.log_handler import PlgLogger
+from .already_imported import file_sha1
 from .avnotes import copy_note_file, media_type_from_file_name
 from .device_source import DeviceSource
-from .import_process import ImportedLayer, select_avnotes, write_avnotes, write_gpx_layers
+from .import_process import (
+    GPX_KIND_FAVORITES,
+    GPX_KIND_ITINERARY,
+    ImportedLayer,
+    select_avnotes,
+    write_avnotes,
+    write_gpx_layers,
+)
 
 JOB_AVNOTES = "avnotes"
+#: kinds of files whose content is fingerprinted (see core.already_imported)
+FINGERPRINTED_KINDS = (GPX_KIND_FAVORITES, GPX_KIND_ITINERARY)
 
 
 @dataclass
@@ -38,6 +48,8 @@ class ImportJob:
     prefix: str = ""
     #: True when the file must be copied from the phone first
     from_device: bool = False
+    #: AV notes: names of the note files already in the project, not imported again
+    skip_names: FrozenSet[str] = frozenset()
 
 
 @dataclass
@@ -97,8 +109,11 @@ class OsmAndImportTask(QgsTask):
                     self.current_label = job.label
                     try:
                         layers = self._run_job(job, fetch)
+                        # favorites and itinerary change over time: their content is fingerprinted
+                        sha1 = file_sha1(job.local_path) if job.kind in FINGERPRINTED_KINDS else None
                         for layer in layers:
                             layer.source = job.label
+                            layer.source_sha1 = sha1 or ""
                         self.outcome.layers.extend(layers)
                     except Exception as err:
                         PlgLogger.log(
@@ -144,6 +159,8 @@ class OsmAndImportTask(QgsTask):
             def copy_file(name: str, destination: str) -> None:
                 copy_note_file(os.path.join(folder, name), destination)
 
+        # notes already in the project are not imported again (nor copied from the phone)
+        names = [n for n in names if n not in job.skip_names]
         notes, no_location = select_avnotes(n for n in names if media_type_from_file_name(n))
         self.outcome.avnotes_without_location.extend(no_location)
         not_copied = []

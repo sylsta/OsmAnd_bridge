@@ -247,6 +247,10 @@ Dans de rares cas, cela peut faire planter QGIS.</translation>
 <context>
     <name>OsmAndBridgeImportDialog</name>
     <message>
+        <source>{new} new AV note(s): the {old} already in this project will not be imported again.</source>
+        <translation>{new} nouvelle(s) note(s) AV : les {old} déjà présentes dans ce projet ne seront pas réimportées.</translation>
+    </message>
+    <message>
         <source>Already imported into this project</source>
         <translation>Déjà importée dans ce projet</translation>
     </message>

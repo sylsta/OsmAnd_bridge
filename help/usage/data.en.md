@@ -39,10 +39,15 @@ versions save one file per favorites group:
 Every file is imported into its own layers (e.g. `favorites-Restaurants_waypoints`), all in the
 **Favorites** group.
 
+If these favorites are already in the current project with the same content, the box is not ticked
+(tooltip *Already imported into this project*). Favorites changed since are imported again.
+
 ## Itinerary
 
 `itinerary.gpx` holds the OsmAnd **map markers**. Its layers go to the **Itinerary** group. OsmAnd
 rewrites this file at every start, so it is often empty: nothing is created in that case.
+
+If the same itinerary is already in the current project, the box is not ticked.
 
 ## OsmAnd data
 
@@ -87,3 +92,6 @@ A description added in OsmAnd in front of the name is recognised too, e.g.
     It cannot be placed on the map: it is not imported, and a warning lists such files.
 
 The media files are copied into the `avnotes/` sub-folder of the destination folder.
+
+AV notes already in the current project are not imported again: only the new ones are (the tooltip of the
+box gives their number). When there is no new note, the box is not ticked.

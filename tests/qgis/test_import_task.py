@@ -109,6 +109,26 @@ class TestGeoPackage(unittest.TestCase):
             self.assertEqual(Path(path).stat().st_size, size)
 
 
+class TestGeoPackageErrors(unittest.TestCase):
+    def test_error_with_and_without_gdal_exceptions(self):
+        """Same RuntimeError whether GDAL raises (exceptions on, default of GDAL 4) or returns None."""
+        from osgeo import gdal
+
+        path = str(Path(tempfile.gettempdir()) / "does" / "not" / "exist" / "a.gpkg")
+        was_using = gdal.GetUseExceptions()
+        try:
+            for use in (True, False):
+                if use:
+                    gdal.UseExceptions()
+                else:
+                    gdal.DontUseExceptions()
+                with self.assertRaises(RuntimeError) as context:
+                    create_empty_geopackage(path)
+                self.assertIn("cannot create the GeoPackage", str(context.exception))
+        finally:
+            gdal.UseExceptions() if was_using else gdal.DontUseExceptions()
+
+
 class TestOsmAndColors(unittest.TestCase):
     def setUp(self):
         self.dest = Destination()
@@ -318,6 +338,37 @@ class TestImportTask(unittest.TestCase):
         self.assertEqual(picture.featureCount(), 1)  # 2 photos, 1 not copied
         audio = QgsVectorLayer(f"{self.dest.dest_gpkg}|layername=audio", "audio", "ogr")
         self.assertEqual(audio.featureCount(), 2)
+
+    def test_favorites_fingerprint(self):
+        """Favorites and itinerary layers keep the SHA-1 of their file (see core.already_imported)."""
+        from OsmAnd_bridge.core.already_imported import SOURCE_SHA1_PROPERTY, file_sha1
+
+        favorites = DIR_OSMAND_FILES / "favorites" / "favorites.gpx"
+        task = self.make_task(
+            [
+                ImportJob("favorites", "favorites/favorites.gpx", str(favorites), "favorites"),
+                ImportJob(GPX_KIND_TRACK, RECORDED, str(DIR_OSMAND_FILES / RECORDED), "rec"),
+            ]
+        )
+        task.run()
+        by_source = {}
+        for layer in task.outcome.layers:
+            by_source.setdefault(layer.source, set()).add(layer.source_sha1)
+        self.assertEqual(by_source["favorites/favorites.gpx"], {file_sha1(str(favorites))})
+        self.assertEqual(by_source[RECORDED], {""})  # tracks: not fingerprinted
+        added = add_imported_layers(self.dest, task.outcome.layers)
+        fingerprinted = [layer for layer in added if layer.customProperty(SOURCE_SHA1_PROPERTY)]
+        self.assertEqual(len(fingerprinted), 1)
+
+    def test_known_notes_skipped(self):
+        """AV notes already in the project are neither copied nor imported again."""
+        known = frozenset({"xVygQgkE--.1.jpg", "xVygQgkE--.1.mp4"})
+        task = self.make_task([ImportJob(JOB_AVNOTES, "avnotes", str(DIR_OSMAND_FILES / "avnotes"), skip_names=known)])
+        task.run()
+        self.assertEqual({layer.gpkg_layer for layer in task.outcome.layers}, {"audio", "picture"})  # no video left
+        copied = {p.name for p in (Path(self.dest.dest_dir) / "avnotes").iterdir()}
+        self.assertFalse(copied & known)
+        self.assertEqual(len(copied), 3)
 
     def test_cancel(self):
         task = self.make_task([ImportJob(GPX_KIND_TRACK, RECORDED, str(DIR_OSMAND_FILES / RECORDED), "rec")])

@@ -39,8 +39,13 @@ def create_empty_geopackage(gpkg_path: str) -> None:
     """
     if os.path.exists(gpkg_path):
         return
-    driver = ogr.GetDriverByName("GPKG")
-    dataset = driver.CreateDataSource(gpkg_path) if driver is not None else None
+    # GDAL returns None on error, or raises when its exceptions are enabled (the default
+    # from GDAL 4.0, or after gdal.UseExceptions() by another plugin): both are handled
+    try:
+        driver = ogr.GetDriverByName("GPKG")
+        dataset = driver.CreateDataSource(gpkg_path) if driver is not None else None
+    except Exception as err:
+        raise RuntimeError(f"cannot create the GeoPackage {gpkg_path}: {err}") from err
     if dataset is None:
         raise RuntimeError(f"cannot create the GeoPackage {gpkg_path}")
     dataset = None  # close the file

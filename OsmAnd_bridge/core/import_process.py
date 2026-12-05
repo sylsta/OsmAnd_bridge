@@ -59,6 +59,7 @@ from ..toolbelt.qgis_compat import (
     write_vector_layer,
     writer_no_error,
 )
+from .already_imported import SOURCE_SHA1_PROPERTY
 from .avnotes import copy_note_file, media_type_from_file_name, parse_avnote_file_name
 from .favorites import is_favorites_file_name
 from .gpx_extensions import add_ogr_namespace
@@ -164,6 +165,8 @@ class ImportedLayer:
     #: file it comes from, relative to the OsmAnd folder (e.g. "tracks/rec/a.gpx"), kept in
     #: the project as the SOURCE_PROPERTY of the layer: tracks already imported are shown
     source: str = ""
+    #: SHA-1 of the content of that file (favorites, itinerary: see core.already_imported)
+    source_sha1: str = ""
 
 
 def gpx_kind_from_file_name(filename: str) -> str:
@@ -530,6 +533,8 @@ def add_imported_layers(self: object, layers: List[ImportedLayer]) -> list:
             continue
         if imported.source:
             layer.setCustomProperty(SOURCE_PROPERTY, imported.source)
+        if imported.source_sha1:
+            layer.setCustomProperty(SOURCE_SHA1_PROPERTY, imported.source_sha1)
         if imported.style == STYLE_GPX:
             apply_osmand_colors(layer, imported.appearance.get("color"))
             apply_osmand_width(layer, imported.appearance.get("width"))

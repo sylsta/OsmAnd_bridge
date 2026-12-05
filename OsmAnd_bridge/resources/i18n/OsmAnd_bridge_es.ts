@@ -247,6 +247,10 @@ En casos excepcionales, puede bloquear QGIS.</translation>
 <context>
     <name>OsmAndBridgeImportDialog</name>
     <message>
+        <source>{new} new AV note(s): the {old} already in this project will not be imported again.</source>
+        <translation>{new} nota(s) audiovisual(es) nueva(s): las {old} que ya están en este proyecto no se volverán a importar.</translation>
+    </message>
+    <message>
         <source>Already imported into this project</source>
         <translation>Ya importada en este proyecto</translation>
     </message>
