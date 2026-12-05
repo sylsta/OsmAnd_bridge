@@ -239,6 +239,10 @@ In rare cases, it can cause Qgis to crash.</source>
 <context>
     <name>OsmAndBridgeImportDialog</name>
     <message>
+        <source>Already imported into this project</source>
+        <translation>Уже импортирован в этот проект</translation>
+    </message>
+    <message>
         <source>Access to the phone is not available: {error}</source>
         <translation>Доступ к телефону недоступен: {error}</translation>
     </message>

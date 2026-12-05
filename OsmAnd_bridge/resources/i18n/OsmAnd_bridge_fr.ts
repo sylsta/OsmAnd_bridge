@@ -239,6 +239,10 @@ Dans de rares cas, cela peut faire planter QGIS.</translation>
 <context>
     <name>OsmAndBridgeImportDialog</name>
     <message>
+        <source>Already imported into this project</source>
+        <translation>Déjà importée dans ce projet</translation>
+    </message>
+    <message>
         <source>Access to the phone is not available: {error}</source>
         <translation>L'accès au téléphone n'est pas disponible : {error}</translation>
     </message>

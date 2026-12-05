@@ -239,6 +239,10 @@ En casos excepcionales, puede bloquear QGIS.</translation>
 <context>
     <name>OsmAndBridgeImportDialog</name>
     <message>
+        <source>Already imported into this project</source>
+        <translation>Ya importada en este proyecto</translation>
+    </message>
+    <message>
         <source>Access to the phone is not available: {error}</source>
         <translation>El acceso al teléfono no está disponible: {error}</translation>
     </message>

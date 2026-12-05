@@ -9,6 +9,10 @@ your own folders. For each track it shows its path in `tracks/` (e.g. `rec/2026-
 or `Hiking/Pic_Saint-Loup.gpx`), its size and its last modification date. Recorded tracks are selected by
 default; select the other ones you want with <kbd>Ctrl</kbd>+click or <kbd>Shift</kbd>+click.
 
+Tracks already imported into the current project are greyed out, with the tooltip *Already imported into
+this project*, and are not selected by default: importing again from the same phone only selects the new
+tracks. They can still be selected by hand.
+
 Each GPX file can hold several kinds of features. A layer is created for each kind that is not empty:
 
 | GPX content | Layer name | Group |

@@ -8,6 +8,7 @@ import unittest
 from pathlib import Path
 
 from OsmAnd_bridge.core.tracks import (
+    already_imported,
     find_tracks,
     human_readable_size,
     is_recorded_track,
@@ -119,6 +120,26 @@ class TestTrackNames(unittest.TestCase):
         self.assertEqual(unique_name("Itinerary", used), "Itinerary_3")  # GeoPackage names ignore case
         self.assertEqual(unique_name("favorites", used), "favorites")
         self.assertEqual(used, {"itinerary", "itinerary_2", "itinerary_3", "favorites"})
+
+
+class TestAlreadyImported(unittest.TestCase):
+    TRACKS = ["rec/2026-12-05_15-05_Sat.gpx", "rec/2026-12-05_17-02_Sat.gpx", "Hiking/Pic.gpx", "Bike/col.gpx"]
+
+    def test_source_property(self):
+        """Layers made by this version know the file they come from."""
+        layers = [("tracks/rec/2026-12-05_15-05_Sat.gpx", "whatever_tracks"), ("tracks/Hiking/Pic.gpx", None)]
+        self.assertEqual(already_imported(self.TRACKS, layers), {"rec/2026-12-05_15-05_Sat.gpx", "Hiking/Pic.gpx"})
+
+    def test_layer_name_of_former_versions(self):
+        """Without the property, a recorded track is found by its GeoPackage layer name (any type, any case)."""
+        layers = [(None, "2026-12-05_17-02_Sat_track_points"), (None, "Bike_col_tracks"), (None, None)]
+        # Bike_col_tracks could also come from a file "Bike_col.gpx": names are trusted for recorded tracks only
+        self.assertEqual(already_imported(self.TRACKS, layers), {"rec/2026-12-05_17-02_Sat.gpx"})
+        self.assertEqual(already_imported(["rec/a.gpx"], [(None, "A_TRACKS")]), {"rec/a.gpx"})
+
+    def test_nothing(self):
+        self.assertEqual(already_imported(self.TRACKS, []), set())
+        self.assertEqual(already_imported(self.TRACKS, [("avnotes", "audio"), (None, "favorites_waypoints")]), set())
 
 
 class TestHumanReadableSize(unittest.TestCase):

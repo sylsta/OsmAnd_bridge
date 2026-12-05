@@ -239,6 +239,10 @@ Em casos raros, pode causar o bloqueio do QGIS.</translation>
 <context>
     <name>OsmAndBridgeImportDialog</name>
     <message>
+        <source>Already imported into this project</source>
+        <translation>Já importado neste projeto</translation>
+    </message>
+    <message>
         <source>Access to the phone is not available: {error}</source>
         <translation>O acesso ao telemóvel não está disponível: {error}</translation>
     </message>

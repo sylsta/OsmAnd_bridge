@@ -97,7 +97,10 @@ class OsmAndImportTask(QgsTask):
                         break
                     self.current_label = job.label
                     try:
-                        self.outcome.layers.extend(self._run_job(job, fetch))
+                        layers = self._run_job(job, fetch)
+                        for layer in layers:
+                            layer.source = job.label
+                        self.outcome.layers.extend(layers)
                     except Exception as err:
                         PlgLogger.log(
                             message=f"{job.label}: {type(err).__name__}: {err}\n{traceback.format_exc()}",

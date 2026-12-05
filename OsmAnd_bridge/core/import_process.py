@@ -71,6 +71,7 @@ from .osmand_style import (
     osmand_width_mm,
     read_gpx_appearance,
 )
+from .tracks import SOURCE_PROPERTY
 
 # Strings are translated with an explicit "OsmAndBridge" context, the context of
 # OsmAndBridge.tr(): pylupdate5 puts self.tr() calls made outside of a class into
@@ -145,6 +146,9 @@ class ImportedLayer:
     #: OsmAnd appearance given for the whole GPX file ({"color": ..., "width": ...}),
     #: for the tracks layer (see osmand_style.read_gpx_appearance)
     appearance: Dict[str, str] = field(default_factory=dict)
+    #: file it comes from, relative to the OsmAnd folder (e.g. "tracks/rec/a.gpx"), kept in
+    #: the project as the SOURCE_PROPERTY of the layer: tracks already imported are shown
+    source: str = ""
 
 
 def gpx_kind_from_file_name(filename: str) -> str:
@@ -494,6 +498,8 @@ def add_imported_layers(self: object, layers: List[ImportedLayer]) -> list:
         if not layer.isValid():
             PlgLogger.log(message=f"{self.dest_gpkg}: cannot open {imported.gpkg_layer}", log_level=Qgis.Critical)
             continue
+        if imported.source:
+            layer.setCustomProperty(SOURCE_PROPERTY, imported.source)
         if imported.style == STYLE_GPX:
             apply_osmand_colors(layer, imported.appearance.get("color"))
             apply_osmand_width(layer, imported.appearance.get("width"))

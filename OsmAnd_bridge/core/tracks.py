@@ -113,3 +113,43 @@ def human_readable_size(size: int) -> str:
             return f"{size}{unit}"
         size >>= 10
     return f"{size}{units[-1]}"
+
+
+#: custom property of the layers created by the plugin: the file they come from,
+#: relative to the OsmAnd folder (e.g. "tracks/rec/2026-12-05_15-05_Sat.gpx")
+SOURCE_PROPERTY = "osmand_bridge/source"
+
+#: GeoPackage layer suffixes of a GPX file (GDAL GPX layer names)
+GPX_LAYER_SUFFIXES = ("waypoints", "routes", "tracks", "route_points", "track_points")
+
+
+def already_imported(relative_paths: Iterable[str], project_layers: Iterable[tuple]) -> set:
+    """Return the tracks of ``relative_paths`` that are already in the project.
+
+    A track is in the project when one of its layers is:
+
+    - by the ``SOURCE_PROPERTY`` set on the layers it creates (this version and later);
+    - for projects made by former versions, by the GeoPackage layer name the plugin
+      gives (``<prefix>_tracks``...), recorded tracks only: their names are dates,
+      while other names (folders joined by "_") could match another file.
+
+    :param relative_paths: paths relative to tracks/, e.g. "rec/2026-12-05_15-05_Sat.gpx"
+    :param project_layers: (SOURCE_PROPERTY value or None, GeoPackage layer name or None)
+        of every layer of the project
+    :return: the paths of ``relative_paths`` already imported
+    """
+    sources, names = set(), set()
+    for source, gpkg_layer in project_layers:
+        if source:
+            sources.add(source)
+        if gpkg_layer:
+            names.add(gpkg_layer.lower())
+    found = set()
+    for relative_path in relative_paths:
+        if f"{TRACKS_DIR}/{relative_path}" in sources:
+            found.add(relative_path)
+        elif is_recorded_track(relative_path):
+            prefix = track_layer_prefix(relative_path).lower()
+            if any(f"{prefix}_{suffix}" in names for suffix in GPX_LAYER_SUFFIXES):
+                found.add(relative_path)
+    return found

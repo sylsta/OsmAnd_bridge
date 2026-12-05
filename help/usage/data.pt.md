@@ -10,6 +10,10 @@ importados, as suas próprias pastas. Para cada trilho mostra o caminho dentro d
 modificação. Os trilhos gravados estão selecionados por omissão; selecione os outros que quiser com
 <kbd>Ctrl</kbd>+clique ou <kbd>Shift</kbd>+clique.
 
+Os trilhos já importados no projeto atual aparecem a cinzento, com a dica *Já importado neste projeto*, e
+não são selecionados por omissão: uma nova importação a partir do mesmo telemóvel só seleciona os trilhos
+novos. Podem ser selecionados à mão.
+
 Cada ficheiro GPX pode conter vários tipos de objetos. É criada uma camada por cada tipo não vazio:
 
 | Conteúdo GPX | Nome da camada | Grupo |

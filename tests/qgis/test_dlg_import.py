@@ -120,6 +120,33 @@ class TestImportDialog(unittest.TestCase):
             self.open_folder(empty)
         self.assertFalse(check_box.isEnabled())
 
+    def test_already_imported(self):
+        """A track already in the project is greyed out, with a tooltip, and not selected by default."""
+        from qgis.core import QgsProject, QgsVectorLayer
+
+        from OsmAnd_bridge.core.tracks import SOURCE_PROPERTY
+
+        layer = QgsVectorLayer("LineString?crs=EPSG:4326", "renamed by the user", "memory")
+        layer.setCustomProperty(SOURCE_PROPERTY, "tracks/rec/2024-03-14_15-36_Thu.gpx")
+        QgsProject.instance().addMapLayer(layer)
+        try:
+            self.open_folder(str(DIR_OSMAND_FILES))
+            self.assertEqual(self.dialog.imported_tracks, {"rec/2024-03-14_15-36_Thu.gpx"})
+            self.assertEqual(
+                self.selected_rows(),
+                sorted(r for r in self.table_rows() if r.startswith("rec/") and r != "rec/2024-03-14_15-36_Thu.gpx"),
+            )
+            table = self.dialog.tW_tracks
+            for row in range(table.rowCount()):
+                imported = table.item(row, 0).text() == "rec/2024-03-14_15-36_Thu.gpx"
+                self.assertEqual(bool(table.item(row, 0).toolTip()), imported)
+                self.assertEqual(bool(table.item(row, 2).toolTip()), imported)
+            # it can still be selected by hand
+            self.dialog.select_all_tracks()
+            self.assertIn("rec/2024-03-14_15-36_Thu.gpx", self.selected_rows())
+        finally:
+            QgsProject.instance().removeAllMapLayers()
+
     def test_folder_without_data(self):
         with tempfile.TemporaryDirectory() as empty:
             self.open_folder(empty)

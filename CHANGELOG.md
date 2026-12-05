@@ -12,6 +12,7 @@ Unreleased
 
 ### Added
 
+- Tracks already imported into the current project are greyed out in the tracks table (tooltip) and not selected by default. The imported layers keep the file they come from (layer custom property `osmand_bridge/source`); for projects made by former versions, recorded tracks are recognised by their layer names
 - Tracks outside `tracks/rec/` (planned routes, imported tracks, user folders) are listed in the tracks table; recorded tracks stay selected by default. Their layer names start with their folders (`Hiking_Pic_Saint-Loup_tracks`), and a name already used in the same import gets `_2`, `_3`…
 - OsmAnd data stored in the GPX `<extensions>` (speed, colour, icon, address…) are kept as `osmand_*` fields, even when they only appear late in the file: GDAL then reads a copy of the file with `xmlns:ogr` on its root element, since `GPX_USE_EXTENSIONS` alone creates the fields but leaves them empty
 - Tracks, favorites and map markers keep the colour chosen in OsmAnd (`osmand_color`), and tracks their width (`osmand_width`: thin, medium, bold or 1 to 24 px, converted to millimetres), read on each track or for the whole GPX file (`<gpx><extensions>`, which GDAL does not read)

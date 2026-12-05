@@ -24,14 +24,15 @@
 
 import os
 import platform
+import re
 import subprocess
 import tempfile
 
-from qgis.core import Qgis, QgsMessageLog
+from qgis.core import Qgis, QgsMessageLog, QgsProject
 from qgis.gui import QgsFileWidget
 from qgis.PyQt import QtWidgets, uic
 from qgis.PyQt.QtCore import QCoreApplication, QItemSelectionModel, Qt
-from qgis.PyQt.QtGui import QGuiApplication, QIcon
+from qgis.PyQt.QtGui import QGuiApplication, QIcon, QPalette
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -52,7 +53,7 @@ from ..core.device_source import DeviceSource, tracks_from_listing
 from ..core.favorites import find_favorites_files
 from ..core.mtp_backend import load_mtp_backend
 from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
-from ..core.tracks import find_tracks, human_readable_size, is_recorded_track
+from ..core.tracks import SOURCE_PROPERTY, already_imported, find_tracks, human_readable_size, is_recorded_track
 from ..toolbelt.msgbox import msgbox_setting
 from ..toolbelt.preferences import PlgOptionsManager
 
@@ -144,6 +145,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         #: listed, not copied; None for a local folder (or a phone mounted by MacDroid)
         self.device_source = None
         self._tmp_dir = None
+        #: tracks of the table already imported into the project (paths relative to tracks/)
+        self.imported_tracks = set()
 
         # Manage table view of tracks
         self.tW_tracks.setColumnCount(3)
@@ -703,7 +706,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.enable_ok_button()
 
     def select_recorded_tracks(self) -> None:
-        """Select the rows of the tracks recorded by OsmAnd (tracks/rec/...), and only them."""
+        """Select the rows of the tracks recorded by OsmAnd (tracks/rec/...) not yet in the project."""
         self.tW_tracks.clearSelection()
         model = self.tW_tracks.model()
         selection_model = self.tW_tracks.selectionModel()
@@ -713,7 +716,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             flags = QItemSelectionModel.Select | QItemSelectionModel.Rows
         for row in range(self.tW_tracks.rowCount()):
             item = self.tW_tracks.item(row, 0)
-            if item is not None and is_recorded_track(item.text()):
+            # tracks already in the project are not selected again
+            if item is not None and is_recorded_track(item.text()) and item.text() not in self.imported_tracks:
                 selection_model.select(model.index(row, 0), flags)
         self.enable_ok_button()
 
@@ -728,6 +732,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.tW_tracks.setRowCount(0)
         self.update_selection_buttons()
         self.cB_track_points.setEnabled(False)
+        self.imported_tracks = set()
 
         if not os.path.isdir(self.QgsFW_osmand_root_path.filePath()):
             QgsMessageLog.logMessage(self.tr("Not a valid directory."), self.plugin_name, level=Qgis.Critical)
@@ -751,6 +756,16 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                         device.tracks if device is not None else find_tracks(self.QgsFW_osmand_root_path.filePath())
                     )
                     if tracks:
+                        self.imported_tracks = already_imported(
+                            (t.relative_path for t in tracks), self._project_layers()
+                        )
+                        if self.imported_tracks:
+                            QgsMessageLog.logMessage(
+                                f"{len(self.imported_tracks)} track(s) already in the project: "
+                                + ", ".join(sorted(self.imported_tracks)),
+                                self.plugin_name,
+                                level=Qgis.Info,
+                            )
                         self.fill_tracks_table(tracks)
                         self.tW_tracks.setEnabled(True)
                         self.tW_tracks.resizeColumnsToContents()
@@ -823,6 +838,16 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
 
         self.enable_ok_button()
 
+    @staticmethod
+    def _project_layers() -> list:
+        """(source file, GeoPackage layer name) of every layer of the project (see already_imported)."""
+        layers = []
+        for layer in QgsProject.instance().mapLayers().values():
+            source = layer.customProperty(SOURCE_PROPERTY)
+            match = re.search(r"\|layername=([^|]+)", layer.source())
+            layers.append((source if isinstance(source, str) else None, match.group(1) if match else None))
+        return layers
+
     def fill_tracks_table(self, tracks: list) -> None:
         """Fill the track table, one row per recorded track.
 
@@ -832,6 +857,12 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
 
         :param tracks: Track list (see core.tracks)
         """
+        # tracks already in the project: greyed out, with a tooltip
+        try:  # Qt6
+            grey = self.tW_tracks.palette().brush(QPalette.ColorGroup.Disabled, QPalette.ColorRole.Text)
+        except AttributeError:  # Qt5
+            grey = self.tW_tracks.palette().brush(QPalette.Disabled, QPalette.Text)
+        already_text = self.tr("Already imported into this project")
         sorting = self.tW_tracks.isSortingEnabled()
         self.tW_tracks.setSortingEnabled(False)
         for track in tracks:
@@ -844,6 +875,11 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             self.tW_tracks.setItem(row, 1, SortableTableItem(size_text, track.size))
             date_text = track.modified_text if track.modified else ""
             self.tW_tracks.setItem(row, 2, SortableTableItem(date_text, track.modified))
+            if track.relative_path in self.imported_tracks:
+                for column in range(3):
+                    item = self.tW_tracks.item(row, column)
+                    item.setForeground(grey)
+                    item.setToolTip(already_text)
         self.tW_tracks.setSortingEnabled(sorting)
 
     def enable_ok_button(self):

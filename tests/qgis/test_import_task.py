@@ -260,6 +260,11 @@ class TestImportTask(unittest.TestCase):
         self.assertEqual(len(QgsProject.instance().mapLayers()), 0)
         added = add_imported_layers(self.dest, outcome.layers)
         self.assertEqual(len(added), len(outcome.layers))
+        # each layer knows the file it comes from (tracks already imported are shown in the window)
+        from OsmAnd_bridge.core.tracks import SOURCE_PROPERTY
+
+        sources = {layer.customProperty(SOURCE_PROPERTY) for layer in added}
+        self.assertEqual(sources, {"avnotes", "itinerary.gpx", RECORDED})
         self.assertFalse(self.dest.extent.isEmpty())
         root_node = QgsProject.instance().layerTreeRoot()
         for group in ("Audiovisual notes", "Tracks", "Track points"):

@@ -10,6 +10,10 @@ planifiés avec OsmAnd, traces importées, vos propres dossiers. Pour chaque tra
 sa date de dernière modification. Les traces enregistrées sont sélectionnées par défaut ; sélectionnez les
 autres traces voulues avec <kbd>Ctrl</kbd>+clic ou <kbd>Maj</kbd>+clic.
 
+Les traces déjà importées dans le projet courant sont grisées, avec l'infobulle *Déjà importée dans ce
+projet*, et ne sont pas sélectionnées par défaut : un nouvel import depuis le même téléphone ne
+sélectionne que les nouvelles traces. Elles restent sélectionnables à la main.
+
 Chaque fichier GPX peut contenir plusieurs sortes d'objets. Une couche est créée pour chaque sorte non
 vide :
 

@@ -10,6 +10,10 @@ tracce importate, cartelle vostre. Per ogni traccia mostra il percorso dentro `t
 modifica. Le tracce registrate sono selezionate per impostazione predefinita; selezionate le altre che
 volete con <kbd>Ctrl</kbd>+clic o <kbd>Maiusc</kbd>+clic.
 
+Le tracce già importate nel progetto corrente sono in grigio, con il suggerimento *Già importata in questo
+progetto*, e non sono selezionate per impostazione predefinita: una nuova importazione dallo stesso
+telefono seleziona solo le tracce nuove. Possono comunque essere selezionate a mano.
+
 Ogni file GPX può contenere diversi tipi di oggetti. Viene creato un layer per ogni tipo non vuoto:
 
 | Contenuto GPX | Nome del layer | Gruppo |

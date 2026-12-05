@@ -10,6 +10,10 @@ planificadas con OsmAnd, trazas importadas, sus propias carpetas. Para cada traz
 fecha de última modificación. Las trazas grabadas están seleccionadas por defecto; seleccione las demás que
 desee con <kbd>Ctrl</kbd>+clic o <kbd>Mayús</kbd>+clic.
 
+Las trazas ya importadas en el proyecto actual aparecen en gris, con la información emergente *Ya
+importada en este proyecto*, y no se seleccionan por defecto: una nueva importación desde el mismo
+teléfono solo selecciona las trazas nuevas. Pueden seleccionarse a mano.
+
 Cada archivo GPX puede contener varios tipos de objetos. Se crea una capa por cada tipo no vacío:
 
 | Contenido GPX | Nombre de la capa | Grupo |
