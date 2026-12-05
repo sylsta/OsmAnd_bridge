@@ -24,7 +24,7 @@ Unreleased
 - On a phone (Linux and Windows), `tracks/` and `avnotes/` are only listed when searching it: the selected tracks and the located AV notes are copied during the import (only `favorites/` and `itinerary.gpx` are copied at once)
 - Calls deprecated in QGIS (`writeAsVectorFormatV2`, `QgsRectangle.setMinimal`, `QVariant` field types…) replaced, with fallbacks for QGIS 3.22
 - Tests of the import window, of the background import (folder and simulated phone) and of the OsmAnd colours
-- The "Select all" and "Clear selection" buttons use QGIS icons, the same on every system
+- The "Select all" and "Clear selection" buttons have icons of their own (check mark and cross), the same on every system
 ### Fixed
 
 - KDE: the dates of the phone files were not read when KDE is not in English (kioclient5 writes localized month names): it now runs with `LC_TIME=C`. A track still without a date is copied to read it, so the date column is never empty

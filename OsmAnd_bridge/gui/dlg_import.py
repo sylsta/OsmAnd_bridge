@@ -28,11 +28,11 @@ import subprocess
 import sys
 import tempfile
 
-from qgis.core import Qgis, QgsApplication, QgsMessageLog
+from qgis.core import Qgis, QgsMessageLog
 from qgis.gui import QgsFileWidget
 from qgis.PyQt import QtWidgets, uic
 from qgis.PyQt.QtCore import QCoreApplication, QItemSelectionModel, Qt
-from qgis.PyQt.QtGui import QGuiApplication
+from qgis.PyQt.QtGui import QGuiApplication, QIcon
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -213,14 +213,14 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(False)
 
         # Clear tracks selection button
-        # QGIS icons: the same on every system (Qt standard icons are not, e.g. a green dot
-        # for "Yes" on Windows and macOS)
-        self.clearPB.setIcon(QgsApplication.getThemeIcon("/mActionDeselectAll.svg"))
+        # Icons of the plugin: the same on every system (Qt standard icons are not, e.g. a
+        # green dot for "Yes" on Windows and macOS)
+        self.clearPB.setIcon(QIcon(str(DIR_PLUGIN_ROOT / "resources" / "images" / "clear_selection.svg")))
         self.clearPB.setEnabled(False)
         self.clearPB.clicked.connect(self.clear_tracks_selection)
 
         # Select all tracks button
-        self.selectAllTracksPB.setIcon(QgsApplication.getThemeIcon("/mActionSelectAll.svg"))
+        self.selectAllTracksPB.setIcon(QIcon(str(DIR_PLUGIN_ROOT / "resources" / "images" / "select_all.svg")))
         self.selectAllTracksPB.setEnabled(False)
         self.selectAllTracksPB.clicked.connect(self.select_all_tracks)
 
