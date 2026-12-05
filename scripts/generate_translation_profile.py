@@ -17,7 +17,7 @@ DIR_ROOT = Path(__file__).resolve().parents[1]
 DIR_PLUGIN = DIR_ROOT / "OsmAnd_bridge"
 DIR_I18N = DIR_PLUGIN / "resources" / "i18n"
 PREFIX = "OsmAnd_bridge"
-LANGUAGES = ("ar", "es", "fr", "gr", "it", "pt", "ru", "zh")
+LANGUAGES = ("ar", "el", "es", "fr", "it", "pt", "ru", "zh")
 
 
 def _relative(path: Path) -> str:

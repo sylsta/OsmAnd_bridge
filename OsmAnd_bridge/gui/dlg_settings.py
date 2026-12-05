@@ -4,7 +4,7 @@
 
 # PyQGIS
 from qgis.gui import QgsOptionsPageWidget, QgsOptionsWidgetFactory
-from qgis.PyQt.QtCore import QCoreApplication, QUrl
+from qgis.PyQt.QtCore import QUrl
 from qgis.PyQt.QtGui import QDesktopServices, QIcon
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
@@ -18,11 +18,6 @@ from qgis.PyQt.QtWidgets import (
 # project
 from ..__about__ import __icon_path__, __title__, __uri_homepage__, __uri_tracker__, __version__
 from ..toolbelt import PlgOptionsManager
-
-
-def tr(message: str) -> str:
-    """Translate a string in the plugin settings page context."""
-    return QCoreApplication.translate("ConfigOptionsPage", message)
 
 
 class ConfigOptionsPage(QgsOptionsPageWidget):
@@ -40,29 +35,29 @@ class ConfigOptionsPage(QgsOptionsPageWidget):
         layout.addWidget(header)
 
         # messages
-        grp_messages = QGroupBox(tr("Warning messages"))
+        grp_messages = QGroupBox(self.tr("Warning messages"))
         lyt_messages = QVBoxLayout(grp_messages)
-        self.opt_show_unstable_warning = QCheckBox(tr("Warn that MTP access may be unstable"))
-        self.opt_show_duration_warning = QCheckBox(tr("Warn that copying from the device may take a while"))
+        self.opt_show_unstable_warning = QCheckBox(self.tr("Warn that MTP access may be unstable"))
+        self.opt_show_duration_warning = QCheckBox(self.tr("Warn that copying from the device may take a while"))
         lyt_messages.addWidget(self.opt_show_unstable_warning)
         lyt_messages.addWidget(self.opt_show_duration_warning)
         layout.addWidget(grp_messages)
 
         # miscellaneous
-        grp_misc = QGroupBox(tr("Miscellaneous"))
+        grp_misc = QGroupBox(self.tr("Miscellaneous"))
         lyt_misc = QVBoxLayout(grp_misc)
-        self.opt_debug = QCheckBox(tr("Debug mode (attach to a PyCharm remote debugger, port 53100)"))
-        self.opt_debug.setToolTip(tr("Takes effect the next time the plugin is loaded."))
+        self.opt_debug = QCheckBox(self.tr("Debug mode (attach to a PyCharm remote debugger, port 53100)"))
+        self.opt_debug.setToolTip(self.tr("Takes effect the next time the plugin is loaded."))
         lyt_misc.addWidget(self.opt_debug)
         layout.addWidget(grp_misc)
 
         # buttons
         lyt_buttons = QHBoxLayout()
-        self.btn_reset = QPushButton(tr("Reset settings to factory defaults"))
+        self.btn_reset = QPushButton(self.tr("Reset settings to factory defaults"))
         self.btn_reset.clicked.connect(self.reset_settings)
-        self.btn_report = QPushButton(tr("Report an issue"))
+        self.btn_report = QPushButton(self.tr("Report an issue"))
         self.btn_report.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(__uri_tracker__)))
-        self.btn_homepage = QPushButton(tr("Homepage"))
+        self.btn_homepage = QPushButton(self.tr("Homepage"))
         self.btn_homepage.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(__uri_homepage__)))
         for btn in (self.btn_reset, self.btn_report, self.btn_homepage):
             lyt_buttons.addWidget(btn)

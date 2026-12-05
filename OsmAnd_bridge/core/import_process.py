@@ -39,12 +39,16 @@ from qgis.core import (
     QgsVectorFileWriter,
     QgsVectorLayer,
 )
-from qgis.PyQt.QtCore import QVariant
+from qgis.PyQt.QtCore import QCoreApplication, QVariant
 
 from ..__about__ import DIR_PLUGIN_ROOT
 from ..toolbelt.log_handler import PlgLogger
 from .avnotes import media_type_from_file_name, parse_avnote_file_name
 from .favorites import is_favorites_file_name
+
+# Strings are translated with an explicit "OsmAndBridge" context, the context of
+# OsmAndBridge.tr(): pylupdate5 puts self.tr() calls made outside of a class into
+# an empty context, where QTranslator never finds them.
 
 SVG_MARKERS_DIR = DIR_PLUGIN_ROOT / "resources" / "svg_markers"
 
@@ -76,9 +80,9 @@ def import_avnotes(self: object, source_path: str) -> bool:
 
     if no_location:
         PlgLogger.log(
-            message=self.tr("{count} AV note(s) without location in their file name, not imported: {files}").format(
-                count=len(no_location), files=", ".join(no_location)
-            ),
+            message=QCoreApplication.translate(
+                "OsmAndBridge", "{count} AV note(s) without location in their file name, not imported: {files}"
+            ).format(count=len(no_location), files=", ".join(no_location)),
             log_level=Qgis.Warning,
             push=True,
         )
@@ -96,21 +100,21 @@ def import_avnotes(self: object, source_path: str) -> bool:
     ]
     # audio
     a_uri = f"{self.dest_gpkg}|layername=audio"
-    a_layer = QgsVectorLayer("Point", self.tr("Audio notes"), "memory")
+    a_layer = QgsVectorLayer("Point", QCoreApplication.translate("OsmAndBridge", "Audio notes"), "memory")
     a_pr = a_layer.dataProvider()
     a_pr.addAttributes(attributes_list)
     a_layer.updateFields()
 
     # video
     v_uri = f"{self.dest_gpkg}|layername=video"
-    v_layer = QgsVectorLayer("Point", self.tr("Video notes"), "memory")
+    v_layer = QgsVectorLayer("Point", QCoreApplication.translate("OsmAndBridge", "Video notes"), "memory")
     v_pr = v_layer.dataProvider()
     v_pr.addAttributes(attributes_list)
     v_layer.updateFields()
 
     # pictures
     p_uri = f"{self.dest_gpkg}|layername=picture"
-    p_layer = QgsVectorLayer("Point", self.tr("Picture notes"), "memory")
+    p_layer = QgsVectorLayer("Point", QCoreApplication.translate("OsmAndBridge", "Picture notes"), "memory")
     p_pr = p_layer.dataProvider()
     p_pr.addAttributes(attributes_list)
     p_layer.updateFields()
@@ -160,7 +164,7 @@ def import_avnotes(self: object, source_path: str) -> bool:
             QgsProject.instance().addMapLayer(new_sublayer)
             new_sublayer.updateExtents(True)
             self.extent.combineExtentWith(new_sublayer.extent())
-            move_to_group(new_sublayer, self.tr("Audiovisual notes"))
+            move_to_group(new_sublayer, QCoreApplication.translate("OsmAndBridge", "Audiovisual notes"))
             if options.layerName == "audio":
                 symbol = QgsSvgMarkerSymbolLayer(str(SVG_MARKERS_DIR / "Speaker_Icon.svg"))
             elif options.layerName == "video":
@@ -184,7 +188,9 @@ def import_avnotes(self: object, source_path: str) -> bool:
             self.iface.layerTreeView().refreshLayerSymbology(new_sublayer.id())
 
             # add action to open linked document
-            action = QgsAction(QgsAction.OpenUrl, self.tr("Open file"), '[% "full_path" %]')
+            action = QgsAction(
+                QgsAction.OpenUrl, QCoreApplication.translate("OsmAndBridge", "Open file"), '[% "full_path" %]'
+            )
             my_scopes = {"Field", "Canvas", "Form", "Field", "Layer", "Feature"}
             action.setActionScopes(my_scopes)
             actionManager = new_sublayer.actions()
@@ -215,11 +221,11 @@ def import_gpx_track_file(self: object, filename: str) -> bool:
         prefix = pathlib.Path(filename).stem
         # list of type of items that can be found in gpx files and their translations for group naming
         names = [
-            ["waypoints", self.tr("Waypoints")],
-            ["routes", self.tr("Routes")],
-            ["tracks", self.tr("Tracks")],
-            ["route_points", self.tr("Route points")],
-            ["track_points", self.tr("Track points")],
+            ["waypoints", QCoreApplication.translate("OsmAndBridge", "Waypoints")],
+            ["routes", QCoreApplication.translate("OsmAndBridge", "Routes")],
+            ["tracks", QCoreApplication.translate("OsmAndBridge", "Tracks")],
+            ["route_points", QCoreApplication.translate("OsmAndBridge", "Route points")],
+            ["track_points", QCoreApplication.translate("OsmAndBridge", "Track points")],
         ]
 
         for name in names:
@@ -251,12 +257,12 @@ def import_gpx_track_file(self: object, filename: str) -> bool:
                     # "favorites" is the string already translated in every .ts file:
                     # capitalise its translation rather than adding a new "Favorites"
                     # string, so that the group name stays translated (e.g. "Favoris").
-                    old_name = self.tr("favorites")
+                    old_name = QCoreApplication.translate("OsmAndBridge", "favorites")
                     group_name = old_name[:1].upper() + old_name[1:]
                     # groups named "favorites" by older versions of the plugin are renamed
                     move_to_group(new_sublayer, get_or_create_group(group_name, legacy_names=(old_name,)))
                 elif prefix == "itinerary":
-                    move_to_group(new_sublayer, self.tr("Itinerary"))
+                    move_to_group(new_sublayer, QCoreApplication.translate("OsmAndBridge", "Itinerary"))
                 else:
                     move_to_group(new_sublayer, name[1])
         return True

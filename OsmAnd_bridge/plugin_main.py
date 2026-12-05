@@ -300,7 +300,9 @@ class OsmAndBridge:
         schema.append(QgsField("bool_field", QVariant.Bool))
         create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
         if not os.path.exists(os.path.dirname(self.dest_gpkg)):
-            self._push_error(self.tr(f"Issue when trying to create destination geopackage file ({self.dest_gpkg})"))
+            self._push_error(
+                self.tr("Issue when trying to create destination geopackage file ({self.dest_gpkg})").format(self=self)
+            )
             return
 
         # AV notes
@@ -312,18 +314,22 @@ class OsmAndBridge:
         if self.dlg_import.cB_favorites.isChecked():
             for favorites_file in find_favorites_files(self.osmand_root_path):
                 file = f"favorites/{favorites_file.name}"
-                self.log(message=self.tr(f"Importing favorites ({file})"), log_level=Qgis.Info, push=True)
+                self.log(
+                    message=self.tr("Importing favorites ({file})").format(file=file), log_level=Qgis.Info, push=True
+                )
                 if not import_gpx_track_file(self, str(favorites_file)):
-                    self._push_error(self.tr(f"Something went wrong while importing favorites ({file})"))
+                    self._push_error(
+                        self.tr("Something went wrong while importing favorites ({file})").format(file=file)
+                    )
                     return
         PlgLogger.clear_message_bar()
 
         # itinerary gpx file
         if self.dlg_import.cB_itinerary.isChecked():
             file = "itinerary.gpx"
-            self.log(message=self.tr(f"Importing itinerary ({file})"), log_level=Qgis.Info, push=True)
+            self.log(message=self.tr("Importing itinerary ({file})").format(file=file), log_level=Qgis.Info, push=True)
             if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}"):
-                self._push_error(self.tr(f"Something went wrong while importing itinerary ({file})"))
+                self._push_error(self.tr("Something went wrong while importing itinerary ({file})").format(file=file))
                 return
         PlgLogger.clear_message_bar()
 
@@ -344,7 +350,9 @@ class OsmAndBridge:
             result = import_gpx_track_file(self, gpx_file)
             progress.setValue(j)
             if not result:
-                self._push_error(self.tr(f"Something went wrong while importing {track_item.text()}"))
+                self._push_error(
+                    self.tr("Something went wrong while importing {track}").format(track=track_item.text())
+                )
                 return
         PlgLogger.clear_message_bar()
 

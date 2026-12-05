@@ -3,7 +3,7 @@
 
 PLUGIN_DIR = OsmAnd_bridge
 VERSION = $(shell sed -n 's/^version=//p' $(PLUGIN_DIR)/metadata.txt)
-ZIPFILE = /tmp/$(PLUGIN_DIR).$(VERSION).zip
+ZIPFILE = $(PLUGIN_DIR).$(VERSION).zip
 I18N_DIR = $(PLUGIN_DIR)/resources/i18n
 # Folder where the zip is unzipped by `make deploy` (a QGIS plugins folder)
 DEPLOY_DIR ?= ../plugin_qgis

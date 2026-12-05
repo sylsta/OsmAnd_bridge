@@ -34,6 +34,8 @@ Unreleased
 
 ### Fixed
 
+- Translations: layer and group names (Tracks, Waypoints, Audio notes, Favorites...) were never translated, their strings being in an empty context of the .ts files; messages built with f-strings could not be translated; the Greek translation was never loaded (`gr` instead of `el`)
+- Translations completed for the settings page, the OsmAnd folder choice and the new messages, in the 8 languages; obsolete entries removed
 - Layer tree groups (Tracks, favorites, Itinerary, Audiovisual notes, Map background...) already in the project are reused instead of being created again, even if empty or moved inside another group; the OpenStreetMap background is not added again if the project already has it
 - AV notes: location read from the current OsmAnd file names (`Photo_<date>_<short link>.jpg`) and from names with a description, instead of wrong points in the ocean; notes without location are skipped with a warning; every media extension recognised by OsmAnd is imported; new `description` and `date` fields
 - Favorites: every favorites file is imported (`favorites.gpx` and the `favorites-<group>.gpx` files written by recent OsmAnd versions, one per group), not only `favorites.gpx`
