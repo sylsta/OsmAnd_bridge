@@ -39,7 +39,7 @@ Android/obb/net.osmand*/files
 
 ### 复制
 
-在 Linux 和 Windows 上，插件会把 `favorites/` 和 `itinerary.gpx` 从手机复制到临时文件夹，而 `tracks/` 和 `avnotes/` 只列出不复制：窗口显示手机上的轨迹，只有选中的轨迹和带位置的视听笔记会在导入时复制。手机未提供轨迹的大小和日期时，这两项留空。在 macOS 上，直接读取由 MacDroid 挂载的手机。
+在 Linux 和 Windows 上，插件会把 `favorites/` 和 `itinerary.gpx` 从手机复制到临时文件夹，而 `tracks/` 和 `avnotes/` 只列出不复制：窗口显示手机上的轨迹，只有选中的轨迹和带位置的视听笔记会在导入时复制。手机未提供日期的轨迹会立即复制以读取其日期。在 macOS 上，直接读取由 MacDroid 挂载的手机。
 
 !!! warning "请耐心等待"
     MTP 速度较慢，尤其在 Linux 上：在手机上搜索需要一些时间，导入时复制大量照片或视频也是如此。如果复制失败，请用文件管理器把 OsmAnd 文件夹复制到电脑上，然后使用 **本地目录**。

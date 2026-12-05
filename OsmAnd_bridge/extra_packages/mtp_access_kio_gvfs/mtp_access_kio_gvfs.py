@@ -29,6 +29,7 @@ Usage example::
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -86,6 +87,28 @@ def _kio_ls(path: str) -> list[str]:
     return [line.strip() for line in result.stdout.splitlines() if line.strip() and line.strip() not in (".", "..")]
 
 
+def _kio_stat_env() -> dict[str, str]:
+    """Environment for ``kioclient5 stat``: dates with English day and month names.
+
+    kioclient5 is a Qt 5 program: it prints dates with Qt::TextDate, whose day and
+    month names are localized (``sam. déc. 5 16:55:00 2026`` on a French system).
+    LC_TIME=C gives ``Sat Dec 5 16:55:00 2026``. LC_ALL would override LC_TIME: its
+    value goes to LANG instead, which keeps the encoding of the paths (e.g.
+    ``Espace de stockage interne partagé``).
+    """
+    env = dict(os.environ)
+    lc_all = env.pop("LC_ALL", None)
+    if lc_all:
+        env["LANG"] = lc_all
+    env["LC_TIME"] = "C"
+    return env
+
+
+def _kio_run_stat(kio_path: str) -> subprocess.CompletedProcess:
+    """Run ``kioclient5 stat`` with English dates (see _kio_stat_env)."""
+    return subprocess.run(["kioclient5", "stat", kio_path], capture_output=True, text=True, env=_kio_stat_env())
+
+
 def _kio_is_dir(kio_path: str) -> bool:
     """Determine whether a KIO MTP path is a directory.
 
@@ -99,7 +122,7 @@ def _kio_is_dir(kio_path: str) -> bool:
     Returns:
         ``True`` if directory, ``False`` if file or on error.
     """
-    result = subprocess.run(["kioclient5", "stat", kio_path], capture_output=True, text=True)
+    result = _kio_run_stat(kio_path)
     if result.returncode != 0:
         return False
     for line in result.stdout.splitlines():
@@ -122,6 +145,9 @@ _QT_TEXTDATE_MONTHS = {
 }
 
 
+_ISO_DATE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})")
+
+
 def _parse_qt_text_date(value: str) -> float | None:
     """Parse a date printed with Qt::TextDate, e.g. ``Sat Dec 5 16:55:00 2026``.
 
@@ -131,6 +157,13 @@ def _parse_qt_text_date(value: str) -> float | None:
     Returns:
         POSIX timestamp, or ``None`` if the string cannot be parsed.
     """
+    iso = _ISO_DATE.match(value.strip())
+    if iso:  # e.g. "2026-12-05T16:55:00" (Qt::ISODate)
+        try:
+            year, month, day, hour, minute, second = (int(x) for x in iso.groups())
+            return time.mktime((year, month, day, hour, minute, second, 0, 0, -1))
+        except (ValueError, OverflowError):
+            return None
     parts = value.split()
     for i, part in enumerate(parts):
         if part[:3] in _QT_TEXTDATE_MONTHS and i + 3 < len(parts):
@@ -156,7 +189,7 @@ def _kio_mtime(kio_path: str) -> float | None:
     Returns:
         POSIX timestamp, or ``None`` if unknown.
     """
-    result = subprocess.run(["kioclient5", "stat", kio_path], capture_output=True, text=True)
+    result = _kio_run_stat(kio_path)
     if result.returncode != 0:
         return None
     for line in result.stdout.splitlines():
@@ -214,7 +247,7 @@ def _kio_stat(kio_path: str) -> tuple[bool, int | None, float | None] | None:
     Returns:
         The tuple, ``None`` values for what is unknown, or ``None`` on error.
     """
-    result = subprocess.run(["kioclient5", "stat", kio_path], capture_output=True, text=True)
+    result = _kio_run_stat(kio_path)
     if result.returncode != 0:
         return None
     is_dir, size, mtime = False, None, None

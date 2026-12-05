@@ -28,7 +28,7 @@ import subprocess
 import sys
 import tempfile
 
-from qgis.core import Qgis, QgsMessageLog
+from qgis.core import Qgis, QgsApplication, QgsMessageLog
 from qgis.gui import QgsFileWidget
 from qgis.PyQt import QtWidgets, uic
 from qgis.PyQt.QtCore import QCoreApplication, QItemSelectionModel, Qt
@@ -213,20 +213,14 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             self.buttonBox.button(QtWidgets.QDialogButtonBox.Ok).setEnabled(False)
 
         # Clear tracks selection button
-        try:  # Qt6
-            icon = self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_DialogCloseButton)
-        except AttributeError:  # Qt5
-            icon = self.style().standardIcon(QtWidgets.QStyle.SP_DialogCloseButton)
-        self.clearPB.setIcon(icon)
+        # QGIS icons: the same on every system (Qt standard icons are not, e.g. a green dot
+        # for "Yes" on Windows and macOS)
+        self.clearPB.setIcon(QgsApplication.getThemeIcon("/mActionDeselectAll.svg"))
         self.clearPB.setEnabled(False)
         self.clearPB.clicked.connect(self.clear_tracks_selection)
 
         # Select all tracks button
-        try:  # Qt6
-            icon = self.style().standardIcon(QtWidgets.QStyle.StandardPixmap.SP_DialogYesButton)
-        except AttributeError:  # Qt5
-            icon = self.style().standardIcon(QtWidgets.QStyle.SP_DialogYesButton)
-        self.selectAllTracksPB.setIcon(icon)
+        self.selectAllTracksPB.setIcon(QgsApplication.getThemeIcon("/mActionSelectAll.svg"))
         self.selectAllTracksPB.setEnabled(False)
         self.selectAllTracksPB.clicked.connect(self.select_all_tracks)
 
@@ -599,6 +593,31 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 QgsMessageLog.logMessage(
                     f"{log_prefix}: could not list tracks: {e}", self.plugin_name, level=Qgis.Warning
                 )
+            # A date the phone did not give is read on a copy of the track (as before
+            # tracks were only listed): the date column must never stay empty.
+            undated = [track for track in tracks if not track.modified]
+            if undated:
+                QgsMessageLog.logMessage(
+                    f"{log_prefix}: no date given by the phone for {len(undated)} track(s): copying them",
+                    self.plugin_name,
+                    level=Qgis.Warning,
+                )
+            for track in undated:
+                local = os.path.join(tmp_dir_name, "tracks", *track.relative_path.split("/"))
+                try:
+                    client.copy_from_device_to_exact(
+                        selected_device, f"{osmand_root_on_device}/tracks/{track.relative_path}", local
+                    )
+                    info = os.stat(local)
+                    track.modified = info.st_mtime
+                    if track.size < 0:
+                        track.size = info.st_size
+                except Exception as e:
+                    QgsMessageLog.logMessage(
+                        f"{log_prefix}: could not copy tracks/{track.relative_path}: {e}",
+                        self.plugin_name,
+                        level=Qgis.Warning,
+                    )
             try:
                 avnotes = client.list_folder(selected_device, f"{osmand_root_on_device}/avnotes")
             except Exception as e:

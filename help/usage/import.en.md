@@ -67,9 +67,8 @@ import from, or cancel.
 
 On Linux and Windows, the plugin copies `favorites/` and `itinerary.gpx` from the phone to a temporary
 folder, and only lists `tracks/` and `avnotes/`: the window shows the tracks of the phone, and only the
-selected tracks and the located AV notes are copied, when the import runs. The size and date of a track
-are left empty when the phone does not give them. On macOS, the phone mounted by MacDroid is read
-directly.
+selected tracks and the located AV notes are copied, when the import runs. A track whose date the phone
+does not give is copied at once to read it. On macOS, the phone mounted by MacDroid is read directly.
 
 !!! warning "Be patient"
     MTP is slow, especially on Linux: searching the phone takes a while, and so does copying many photos

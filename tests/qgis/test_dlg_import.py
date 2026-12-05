@@ -55,6 +55,9 @@ class TestImportDialog(unittest.TestCase):
 
     def test_initial_state(self):
         self.assertFalse(ok_enabled(self.dialog))
+        # QGIS icons, the same on every system
+        self.assertFalse(self.dialog.selectAllTracksPB.icon().isNull())
+        self.assertFalse(self.dialog.clearPB.icon().isNull())
         for check_box in (self.dialog.cB_favorites, self.dialog.cB_itinerary, self.dialog.cB_AVnotes):
             self.assertFalse(check_box.isEnabled())
 

@@ -51,9 +51,9 @@ Escolha a pasta a importar, ou cancele.
 
 Em Linux e Windows, o plugin copia `favorites/` e `itinerary.gpx` do telemóvel para uma pasta temporária,
 e limita-se a listar `tracks/` e `avnotes/`: a janela mostra os trilhos do telemóvel, e só os trilhos
-selecionados e as notas audiovisuais localizadas são copiados, no momento da importação. O tamanho e a
-data de um trilho ficam vazios quando o telemóvel não os fornece. Em macOS, o telemóvel montado pelo
-MacDroid é lido diretamente.
+selecionados e as notas audiovisuais localizadas são copiados, no momento da importação. Um trilho cuja
+data o telemóvel não fornece é copiado de imediato para a ler. Em macOS, o telemóvel montado pelo MacDroid
+é lido diretamente.
 
 !!! warning "Paciência"
     O MTP é lento, sobretudo em Linux: a pesquisa no telemóvel demora, tal como a cópia de muitas

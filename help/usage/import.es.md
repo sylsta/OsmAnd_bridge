@@ -52,9 +52,9 @@ carpeta que desea importar, o cancele.
 
 En Linux y Windows, el complemento copia `favorites/` e `itinerary.gpx` del teléfono a una carpeta
 temporal, y solo lista `tracks/` y `avnotes/`: la ventana muestra las trazas del teléfono, y solo las
-trazas seleccionadas y las notas audiovisuales localizadas se copian, al lanzar la importación. El tamaño
-y la fecha de una traza quedan vacíos cuando el teléfono no los proporciona. En macOS, el teléfono montado
-por MacDroid se lee directamente.
+trazas seleccionadas y las notas audiovisuales localizadas se copian, al lanzar la importación. Una traza
+cuya fecha no proporciona el teléfono se copia enseguida para leerla. En macOS, el teléfono montado por
+MacDroid se lee directamente.
 
 !!! warning "Paciencia"
     El MTP es lento, sobre todo en Linux: la búsqueda en el teléfono lleva tiempo, al igual que la copia

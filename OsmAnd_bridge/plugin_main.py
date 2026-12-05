@@ -357,13 +357,15 @@ class OsmAndBridge:
                 continue
             relative_path = item.text()
             prefix = unique_name(track_layer_prefix(relative_path), used_prefixes)
+            local_path = f"{root}/tracks/{relative_path}"
             jobs.append(
                 ImportJob(
                     GPX_KIND_TRACK,
                     f"tracks/{relative_path}",
-                    f"{root}/tracks/{relative_path}",
+                    local_path,
                     prefix,
-                    from_device=device_source is not None,
+                    # a track already copied (to read its date) is not copied again
+                    from_device=device_source is not None and not os.path.isfile(local_path),
                 )
             )
         return jobs

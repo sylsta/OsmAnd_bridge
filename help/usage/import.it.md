@@ -53,8 +53,8 @@ Scegliete la cartella da importare, oppure annullate.
 Su Linux e Windows, il plugin copia `favorites/` e `itinerary.gpx` dal telefono in una cartella
 temporanea, e si limita a elencare `tracks/` e `avnotes/`: la finestra mostra le tracce del telefono, e
 solo le tracce selezionate e le note audiovisive localizzate vengono copiate, al momento
-dell'importazione. La dimensione e la data di una traccia restano vuote quando il telefono non le
-fornisce. Su macOS, il telefono montato da MacDroid viene letto direttamente.
+dell'importazione. Una traccia di cui il telefono non fornisce la data viene copiata subito per leggerla.
+Su macOS, il telefono montato da MacDroid viene letto direttamente.
 
 !!! warning "Pazienza"
     L'MTP è lento, soprattutto su Linux: la ricerca sul telefono richiede tempo, così come la copia di

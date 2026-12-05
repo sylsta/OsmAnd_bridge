@@ -41,9 +41,71 @@ class TestQtTextDate(unittest.TestCase):
         self.assertEqual(mtp._parse_qt_text_date("Sat Dec 5 16:55:00 2026"), expected)
         self.assertEqual(mtp._parse_qt_text_date("Sat Dec 5 16:55:00 2026 GMT"), expected)
 
+    def test_iso(self):
+        expected = time.mktime((2026, 12, 5, 16, 55, 0, 0, 0, -1))
+        self.assertEqual(mtp._parse_qt_text_date("2026-12-05T16:55:00"), expected)
+        self.assertEqual(mtp._parse_qt_text_date("2026-12-05 16:55:00"), expected)
+
+    def test_localized_names_not_parsed(self):
+        """Qt 5 localizes Qt::TextDate names: kioclient5 must run with LC_TIME=C (see below)."""
+        self.assertIsNone(mtp._parse_qt_text_date("sam. déc. 5 16:55:00 2026"))
+
     def test_invalid(self):
         for value in ("", "garbage", "Sat Dec x 16:55:00 2026", "Sat Dec 5"):
             self.assertIsNone(mtp._parse_qt_text_date(value), value)
+
+
+class TestKioStatEnvironment(unittest.TestCase):
+    def test_lc_time(self):
+        with mock.patch.dict(mtp.os.environ, {"LANG": "fr_FR.UTF-8", "LC_TIME": "fr_FR.UTF-8"}, clear=True):
+            env = mtp._kio_stat_env()
+        self.assertEqual(env["LC_TIME"], "C")
+        self.assertEqual(env["LANG"], "fr_FR.UTF-8")  # encoding of the paths kept
+
+    def test_lc_all(self):
+        """LC_ALL would override LC_TIME: it is moved to LANG."""
+        with mock.patch.dict(mtp.os.environ, {"LC_ALL": "fr_FR.UTF-8", "LANG": "en_US.UTF-8"}, clear=True):
+            env = mtp._kio_stat_env()
+        self.assertNotIn("LC_ALL", env)
+        self.assertEqual(env["LANG"], "fr_FR.UTF-8")
+        self.assertEqual(env["LC_TIME"], "C")
+
+    def test_stat_uses_environment(self):
+        with mock.patch.object(mtp.subprocess, "run", return_value=completed(KIO_STAT_OUTPUT)) as run:
+            client("kio").get_modification_time("Smini", "Internal/itinerary.gpx")
+        self.assertEqual(run.call_args.kwargs["env"]["LC_TIME"], "C")
+
+
+class TestWalkFiles(unittest.TestCase):
+    def test_kio(self):
+        """Folders are visited, hidden entries skipped, size and date read from kioclient5 stat."""
+        listings = {
+            "mtp:/Smini/Internal/tracks": "rec\n.trash\nimported.gpx\n",
+            "mtp:/Smini/Internal/tracks/rec": "2026-12-05_15-05_Sat.gpx\n",
+        }
+        stats = {
+            "mtp:/Smini/Internal/tracks/rec": "NAME rec\nFILE_TYPE             0040000\n",
+            "mtp:/Smini/Internal/tracks/imported.gpx": "SIZE 2048\nFILE_TYPE 0100000\n",
+            "mtp:/Smini/Internal/tracks/rec/2026-12-05_15-05_Sat.gpx": (
+                "SIZE                  7123\nFILE_TYPE             0100000\n"
+                "MODIFICATION_TIME     Sat Dec 5 15:06:24 2026\n"
+            ),
+        }
+
+        def run(args, **kwargs):
+            if args[1] == "ls":
+                return completed(listings.get(args[2].rstrip("/"), ""))
+            return completed(stats[args[2]])
+
+        with mock.patch.object(mtp.subprocess, "run", side_effect=run):
+            files = client("kio").walk_files("Smini", "Internal/tracks")
+        self.assertEqual(
+            sorted(files),
+            [
+                ("imported.gpx", 2048, None),
+                ("rec/2026-12-05_15-05_Sat.gpx", 7123, time.mktime((2026, 12, 5, 15, 6, 24, 0, 0, -1))),
+            ],
+        )
 
 
 class TestGetModificationTime(unittest.TestCase):
