@@ -43,6 +43,14 @@
 <context>
     <name>Dialog</name>
     <message>
+        <source>Import the track points (one point per GPS position)</source>
+        <translation>Importar os pontos de trilho (um ponto por posição GPS)</translation>
+    </message>
+    <message>
+        <source>The track points layers hold every recorded position (time, elevation, speed...). Without them, only the track lines are imported: smaller GeoPackage and project.</source>
+        <translation>As camadas de pontos de trilho contêm cada posição gravada (hora, altitude, velocidade...). Sem elas, só as linhas dos trilhos são importadas: GeoPackage e projeto mais leves.</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>

@@ -51,8 +51,11 @@ adresse des favoris, couleur et épaisseur des traces… Ces valeurs sont conser
 nom commence par `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), même quand
 elles n'apparaissent que loin dans le fichier.
 
-Les couleurs choisies dans OsmAnd (`osmand_color`) sont reprises par les symboles des traces, des favoris
-et des marqueurs ; les objets sans couleur gardent le style par défaut.
+Les couleurs et épaisseurs choisies dans OsmAnd sont reprises par les symboles : couleur (`osmand_color`)
+des traces, des favoris et des marqueurs, épaisseur (`osmand_width`) des traces. Elles sont lues sur
+chaque trace, ou pour tout le fichier GPX quand OsmAnd les donne à ce niveau. Les épaisseurs sont
+converties en millimètres : fine 0,4, moyenne 0,8, épaisse 1,4, épaisseur personnalisée 0,15 mm par pixel.
+Les objets sans couleur ni épaisseur gardent le style par défaut.
 
 ## Notes audio, vidéo et photo
 

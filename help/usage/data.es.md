@@ -50,8 +50,11 @@ dirección de los favoritos, color y grosor de las trazas… Estos valores se co
 empieza por `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), incluso cuando
 solo aparecen muy adentro del archivo.
 
-Los colores elegidos en OsmAnd (`osmand_color`) se aplican a los símbolos de las trazas, los favoritos y
-los marcadores; los elementos sin color conservan el estilo por defecto.
+Los colores y grosores elegidos en OsmAnd se aplican a los símbolos: color (`osmand_color`) de las trazas,
+los favoritos y los marcadores, grosor (`osmand_width`) de las trazas. Se leen en cada traza, o para todo
+el archivo GPX cuando OsmAnd los indica a ese nivel. Los grosores se convierten a milímetros: fino 0,4,
+medio 0,8, grueso 1,4, grosor personalizado 0,15 mm por píxel. Los elementos sin color ni grosor conservan
+el estilo por defecto.
 
 ## Notas de audio, vídeo y foto
 

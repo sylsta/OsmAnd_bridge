@@ -22,46 +22,25 @@
  ***************************************************************************/
 """
 
-from qgis.core import QgsCoordinateReferenceSystem, QgsCoordinateTransformContext, QgsFields, QgsVectorFileWriter
+import os
+
+from osgeo import ogr
 
 
-def create_empty_gpkg_layer(
-    gpkg_path: str, layer_name: str, geometry: int, crs: str, schema: QgsFields, append: bool = False
-) -> None:
+def create_empty_geopackage(gpkg_path: str) -> None:
+    """Create an empty GeoPackage (no layer), to which the imported layers are added.
+
+    QgsVectorFileWriter can only add a layer (CreateOrOverwriteLayer) to an
+    existing GeoPackage: the file is created first with GDAL, without the empty
+    table that had to be removed afterwards.
+
+    :param gpkg_path: GeoPackage file; an existing file is kept as it is
+    :raises RuntimeError: when the file cannot be created
     """
-    Create a empty layer into a gpkg file. The gpkg is created if needed, and can be overwritten if it already exists
-    Taken from :
-    https://gis.stackexchange.com/questions/417916/creating-empty-layers-in-a-geopackage-using-pyqgis
-    Thanks to Germán Carrillo https://gis.stackexchange.com/users/4972/germ%c3%a1n-carrillo
-
-    :param gpkg_path: geopackage file
-    :type gpkg_path: str
-
-    :param layer_name: layer to be created
-    :type layer_name: str
-
-    :param geometry: Geometry Type. Can be none.
-    :type geometry: QgsWkbType
-
-    :param crs: CRS of the geometry. Can be empty
-    :type crs: str
-
-    :param schema: Attribute table structure
-    :type schema: QgsFields()
-
-    :param append: What to do when gpkg file exists (create or overwrite layer)
-    :type append: bool
-
-    :return: None
-    :rtype: None
-    """
-    options = QgsVectorFileWriter.SaveVectorOptions()
-    options.driverName = "GPKG"
-    options.layerName = layer_name
-    if append:
-        options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
-
-    writer = QgsVectorFileWriter.create(
-        gpkg_path, schema, geometry, QgsCoordinateReferenceSystem(crs), QgsCoordinateTransformContext(), options
-    )
-    del writer
+    if os.path.exists(gpkg_path):
+        return
+    driver = ogr.GetDriverByName("GPKG")
+    dataset = driver.CreateDataSource(gpkg_path) if driver is not None else None
+    if dataset is None:
+        raise RuntimeError(f"cannot create the GeoPackage {gpkg_path}")
+    dataset = None  # close the file

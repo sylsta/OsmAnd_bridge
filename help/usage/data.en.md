@@ -47,8 +47,10 @@ favorites, colour and width of tracks… These values are kept in fields whose n
 (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), even when they only appear far into the
 file.
 
-The colours chosen in OsmAnd (`osmand_color`) are used by the symbols of the tracks, favorites and map
-markers; features without colour keep the default style.
+The colours and widths chosen in OsmAnd are used by the symbols: colour (`osmand_color`) of the tracks,
+favorites and map markers, width (`osmand_width`) of the tracks. They are read on each track, or for the
+whole GPX file when OsmAnd gives them there. Widths are converted to millimetres: thin 0.4, medium 0.8,
+bold 1.4, custom width 0.15 mm per pixel. Features without colour or width keep the default style.
 
 ## Audio, video and photo notes
 

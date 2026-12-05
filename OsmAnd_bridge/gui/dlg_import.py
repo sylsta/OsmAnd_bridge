@@ -144,6 +144,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
     cB_favorites: QCheckBox
     cB_itinerary: QCheckBox
     cB_AVnotes: QCheckBox
+    cB_track_points: QCheckBox
     label: QLabel
     label_2: QLabel
     label_3: QLabel
@@ -206,6 +207,14 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.QgsFW_osmand_root_path.fileChanged.connect(self.osmand_root_path_changed)
         self.QgsFW_dest_path.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
         self.QgsFW_dest_path.fileChanged.connect(self.destination_changed)
+
+        # Track points: the choice is remembered from one import to the next
+        self.cB_track_points.setChecked(
+            bool(PlgOptionsManager.get_value_from_key("import_track_points", default=True, exp_type=bool))
+        )
+        self.cB_track_points.toggled.connect(
+            lambda checked: PlgOptionsManager.set_value_from_key("import_track_points", bool(checked))
+        )
 
         # Checkboxes management
         for cBB in [self.cB_favorites, self.cB_itinerary, self.cB_AVnotes]:
@@ -887,6 +896,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.tW_tracks.clearContents()
         self.tW_tracks.setRowCount(0)
         self.update_selection_buttons()
+        self.cB_track_points.setEnabled(False)
 
         if not os.path.isdir(self.QgsFW_osmand_root_path.filePath()):
             QgsMessageLog.logMessage(self.tr("Not a valid directory."), self.plugin_name, level=Qgis.Critical)
@@ -914,6 +924,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                         self.tW_tracks.setEnabled(True)
                         self.tW_tracks.resizeColumnsToContents()
                         self.select_recorded_tracks()
+                        self.cB_track_points.setEnabled(True)
                         QgsMessageLog.logMessage(
                             self.tr("Found gpx file(s) to import."), self.plugin_name, level=Qgis.Info
                         )

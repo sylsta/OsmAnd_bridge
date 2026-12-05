@@ -41,8 +41,8 @@
   una segunda importación añade sus capas a los mismos grupos. Los nombres de los grupos siguen el
   idioma de QGIS.
 - El mapa se centra en los datos importados.
-- Las trazas, los favoritos y los marcadores conservan el color elegido en OsmAnd (véase [Datos
-  importados](data.md)).
+- Las trazas, los favoritos y los marcadores conservan el color elegido en OsmAnd, y las trazas su grosor
+  (véase [Datos importados](data.md)).
 
 ## Notas de audio, vídeo y foto
 

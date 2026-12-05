@@ -40,7 +40,8 @@
 - Groups that already exist in the project are reused, even if you moved them inside another group:
   a second import adds its layers to the same groups. Group names follow the language of QGIS.
 - The map is zoomed on the imported data.
-- Tracks, favorites and map markers keep the colour chosen in OsmAnd (see [Imported data](data.md)).
+- Tracks, favorites and map markers keep the colour chosen in OsmAnd, and tracks their width (see
+  [Imported data](data.md)).
 
 ## Audio, video and photo notes
 

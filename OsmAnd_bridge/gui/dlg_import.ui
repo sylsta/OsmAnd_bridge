@@ -260,6 +260,28 @@
       <string/>
      </property>
     </widget>
+    <widget class="QCheckBox" name="cB_track_points">
+     <property name="enabled">
+      <bool>false</bool>
+     </property>
+     <property name="geometry">
+      <rect>
+       <x>13</x>
+       <y>446</y>
+       <width>500</width>
+       <height>22</height>
+      </rect>
+     </property>
+     <property name="toolTip">
+      <string>The track points layers hold every recorded position (time, elevation, speed...). Without them, only the track lines are imported: smaller GeoPackage and project.</string>
+     </property>
+     <property name="text">
+      <string>Import the track points (one point per GPS position)</string>
+     </property>
+     <property name="checked">
+      <bool>true</bool>
+     </property>
+    </widget>
     <widget class="QLabel" name="label_3">
      <property name="geometry">
       <rect>

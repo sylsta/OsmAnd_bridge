@@ -16,7 +16,7 @@ from qgis.testing import start_app
 start_app()
 
 from OsmAnd_bridge.core.device_source import DeviceSource, tracks_from_listing  # noqa: E402
-from OsmAnd_bridge.core.geopackage import create_empty_gpkg_layer  # noqa: E402
+from OsmAnd_bridge.core.geopackage import create_empty_geopackage  # noqa: E402
 from OsmAnd_bridge.core.import_process import (  # noqa: E402
     GPX_KIND_FAVORITES,
     GPX_KIND_ITINERARY,
@@ -25,10 +25,9 @@ from OsmAnd_bridge.core.import_process import (  # noqa: E402
     apply_osmand_colors,
 )
 from OsmAnd_bridge.core.import_task import JOB_AVNOTES, ImportJob, OsmAndImportTask  # noqa: E402
-from OsmAnd_bridge.core.osmand_style import osmand_color_expression  # noqa: E402
+from OsmAnd_bridge.core.osmand_style import osmand_color_expression, osmand_width_expression  # noqa: E402
 from OsmAnd_bridge.toolbelt.qgis_compat import (  # noqa: E402
     new_field,
-    no_geometry_type,
     null_rectangle,
     symbol_layer_property,
 )
@@ -36,6 +35,7 @@ from OsmAnd_bridge.toolbelt.qgis_compat import (  # noqa: E402
 DIR_OSMAND_FILES = Path(__file__).parents[1] / "fixtures" / "osmand_files"
 RECORDED = "tracks/rec/2024-03-14_15-36_Thu.gpx"
 HIKING = "tracks/Hiking/Pic_Saint-Loup.gpx"
+BIKE = "tracks/Bike/Col_du_Vent.gpx"
 
 
 class Destination:
@@ -45,9 +45,7 @@ class Destination:
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.dest_dir = self.tmp_dir.name
         self.dest_gpkg = str(Path(self.dest_dir) / "test_OsmAnd_bridge.gpkg")
-        schema = QgsFields()
-        schema.append(new_field("bool_field", "bool"))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
+        create_empty_geopackage(self.dest_gpkg)
         self.extent = null_rectangle()
 
     def cleanup(self):
@@ -55,11 +53,11 @@ class Destination:
         self.tmp_dir.cleanup()
 
 
-def evaluate(expression_text: str, field_value):
+def evaluate(expression_text: str, field_value, field_name: str = "osmand_color"):
     fields = QgsFields()
-    fields.append(new_field("osmand_color", "string"))
+    fields.append(new_field(field_name, "string"))
     feature = QgsFeature(fields)
-    feature.setAttribute("osmand_color", field_value)
+    feature.setAttribute(field_name, field_value)
     context = QgsExpressionContext()
     context.setFields(fields)
     context.setFeature(feature)
@@ -89,6 +87,24 @@ class TestCompat(unittest.TestCase):
         self.assertIsNotNone(symbol_layer_property("StrokeColor"))
 
 
+class TestGeoPackage(unittest.TestCase):
+    def test_create_empty(self):
+        """An empty GeoPackage without any table; an existing file is kept."""
+        from osgeo import ogr
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = str(Path(tmp) / "a.gpkg")
+            create_empty_geopackage(path)
+            dataset = ogr.Open(path)
+            self.assertIsNotNone(dataset)
+            self.assertEqual(dataset.GetLayerCount(), 0)
+            dataset = None
+            Path(path).touch()
+            size = Path(path).stat().st_size
+            create_empty_geopackage(path)
+            self.assertEqual(Path(path).stat().st_size, size)
+
+
 class TestOsmAndColors(unittest.TestCase):
     def setUp(self):
         self.dest = Destination()
@@ -103,6 +119,38 @@ class TestOsmAndColors(unittest.TestCase):
         self.assertEqual(evaluate(expression, None), "#123456")
         self.assertEqual(evaluate(expression, ""), "#123456")
         self.assertEqual(evaluate(expression, "red"), "#123456")
+
+    def test_width_expression(self):
+        expression = osmand_width_expression(0.26)
+        for value, width in (("thin", 0.4), ("BOLD", 1.4), ("12", 1.8), ("30", 0.26), ("abc", 0.26), (None, 0.26)):
+            self.assertAlmostEqual(float(evaluate(expression, value, "osmand_width")), width, msg=value)
+
+    def test_track_width(self):
+        """The track of Pic_Saint-Loup.gpx has osmand:width "bold": data-defined line width."""
+        outcome = self.run_task([ImportJob(GPX_KIND_TRACK, HIKING, str(DIR_OSMAND_FILES / HIKING), "hiking")])
+        layers = {layer.name(): layer for layer in add_imported_layers(self.dest, outcome.layers)}
+        symbol_layer = layers["hiking_tracks"].renderer().symbol().symbolLayer(0)
+        prop = symbol_layer.dataDefinedProperties().property(symbol_layer_property("StrokeWidth"))
+        self.assertTrue(prop.isActive())
+        context = QgsExpressionContext()
+        context.setFields(layers["hiking_tracks"].fields())
+        context.setFeature(next(layers["hiking_tracks"].getFeatures()))
+        self.assertAlmostEqual(float(QgsExpression(prop.expressionString()).evaluate(context)), 1.4)
+
+    def test_file_appearance(self):
+        """Col_du_Vent.gpx gives colour #ff20a040 and width 12 px for the whole file (<gpx><extensions>)."""
+        outcome = self.run_task([ImportJob(GPX_KIND_TRACK, BIKE, str(DIR_OSMAND_FILES / BIKE), "bike")])
+        tracks = [layer for layer in outcome.layers if layer.gpkg_layer == "bike_tracks"][0]
+        self.assertEqual(tracks.appearance, {"color": "#ff20a040", "width": "12"})
+        layers = {layer.name(): layer for layer in add_imported_layers(self.dest, outcome.layers)}
+        symbol_layer = layers["bike_tracks"].renderer().symbol().symbolLayer(0)
+        self.assertEqual(symbol_layer.color().name(), "#20a040")
+        self.assertAlmostEqual(symbol_layer.width(), 1.8)
+        # no per-feature colour or width: no data-defined property
+        self.assertFalse(symbol_layer.dataDefinedProperties().property(symbol_layer_property("StrokeColor")).isActive())
+        # the track points are not styled as lines
+        point_layer = layers["bike_track_points"].renderer().symbol().symbolLayer(0)
+        self.assertNotEqual(point_layer.color().name(), "#20a040")
 
     def run_task(self, jobs, device_source=None):
         task = OsmAndImportTask(
@@ -212,6 +260,21 @@ class TestImportTask(unittest.TestCase):
         root_node = QgsProject.instance().layerTreeRoot()
         for group in ("Audiovisual notes", "Tracks", "Track points"):
             self.assertIsNotNone(root_node.findGroup(group), group)
+
+    def test_without_track_points(self):
+        """Plugin setting "import the track points" off: only the other layers are written."""
+        task = OsmAndImportTask(
+            "test",
+            [ImportJob(GPX_KIND_TRACK, RECORDED, str(DIR_OSMAND_FILES / RECORDED), "rec")],
+            self.dest.dest_gpkg,
+            self.dest.dest_dir,
+            QgsProject.instance().transformContext(),
+            skip_layers=("track_points",),
+        )
+        task.run()
+        names = {layer.gpkg_layer for layer in task.outcome.layers}
+        self.assertIn("rec_tracks", names)
+        self.assertNotIn("rec_track_points", names)
 
     def test_cancel(self):
         task = self.make_task([ImportJob(GPX_KIND_TRACK, RECORDED, str(DIR_OSMAND_FILES / RECORDED), "rec")])

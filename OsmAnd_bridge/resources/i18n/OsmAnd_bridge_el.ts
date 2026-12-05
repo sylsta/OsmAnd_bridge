@@ -43,6 +43,14 @@
 <context>
     <name>Dialog</name>
     <message>
+        <source>Import the track points (one point per GPS position)</source>
+        <translation>Εισαγωγή των σημείων ίχνους (ένα σημείο ανά θέση GPS)</translation>
+    </message>
+    <message>
+        <source>The track points layers hold every recorded position (time, elevation, speed...). Without them, only the track lines are imported: smaller GeoPackage and project.</source>
+        <translation>Τα επίπεδα σημείων ίχνους περιέχουν κάθε καταγεγραμμένη θέση (ώρα, υψόμετρο, ταχύτητα...). Χωρίς αυτά, εισάγονται μόνο οι γραμμές των ιχνών: μικρότερο GeoPackage και έργο.</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>

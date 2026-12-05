@@ -29,10 +29,11 @@ class TestFindTracks(unittest.TestCase):
                 "rec/2024-03-21_16-59_Thu.gpx",
                 "rec/2024-03-22_18-11_Fri.gpx",
                 "rec/2024-05-17_09-31_Fri.gpx",
+                "Bike/Col_du_Vent.gpx",
                 "Hiking/Pic_Saint-Loup.gpx",
             ],
         )
-        self.assertEqual([t.recorded for t in tracks], [True] * 4 + [False])
+        self.assertEqual([t.recorded for t in tracks], [True] * 4 + [False, False])
 
     def test_monthly_sub_folders(self):
         """OsmAnd can store recorded tracks in tracks/rec/<yyyy-MM>/: they are listed too."""

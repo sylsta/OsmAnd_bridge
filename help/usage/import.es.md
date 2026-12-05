@@ -67,6 +67,11 @@ Seleccione las trazas que desea importar (botones *Seleccionar todo* y *Borrar s
 tabla; las columnas se pueden ordenar), marque los demás datos, elija la carpeta de destino y haga clic
 en **Aceptar**.
 
+Bajo la tabla, **Importar los puntos de traza** puede desmarcarse para importar solo las líneas de las
+trazas, sin las capas de las posiciones registradas (un punto por posición GPS, con hora, altitud,
+velocidad…): el GeoPackage y el proyecto son más ligeros. La elección se conserva para las siguientes
+importaciones.
+
 La importación se ejecuta en segundo plano: QGIS sigue siendo utilizable. Una barra de progreso en la
 barra de mensajes, y la tarea en la barra de estado, muestran su avance. **Cancelar** la detiene tras el
 archivo en curso; las capas ya importadas se conservan. Solo se ejecuta una importación a la vez.

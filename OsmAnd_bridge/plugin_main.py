@@ -29,12 +29,10 @@ import socket
 from datetime import datetime
 
 # PyQGIS
-from qgis import processing
 from qgis.core import (
     Qgis,
     QgsApplication,
     QgsCoordinateReferenceSystem,
-    QgsFields,
     QgsProject,
     QgsRasterLayer,
     QgsSettings,
@@ -46,7 +44,7 @@ from qgis.PyQt.QtWidgets import QAction, QMessageBox, QProgressBar, QPushButton
 # project
 from .__about__ import DIR_PLUGIN_ROOT, __icon_path__, __title__, __uri_documentation__, __version__
 from .core.favorites import find_favorites_files
-from .core.geopackage import create_empty_gpkg_layer
+from .core.geopackage import create_empty_geopackage
 from .core.import_process import (
     GPX_KIND_FAVORITES,
     GPX_KIND_ITINERARY,
@@ -60,7 +58,7 @@ from .core.tracks import track_layer_prefix, unique_name
 from .gui.dlg_import import OsmAndBridgeImportDialog
 from .gui.dlg_settings import PlgOptionsFactory
 from .toolbelt import PlgLogger, PlgOptionsManager
-from .toolbelt.qgis_compat import new_field, no_geometry_type, null_rectangle
+from .toolbelt.qgis_compat import null_rectangle
 
 
 class OsmAndBridge:
@@ -304,12 +302,11 @@ class OsmAndBridge:
         # Create dest directory if not exists
         os.makedirs(self.dest_path, exist_ok=True)
 
-        # Work around to create GPKG file (with an empty table that will be removed)
-        # see https://gis.stackexchange.com/a/417950
-        schema = QgsFields()
-        schema.append(new_field("bool_field", "bool"))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
-        if not os.path.exists(self.dest_gpkg):
+        # empty GeoPackage, to which the imported layers are added
+        try:
+            create_empty_geopackage(self.dest_gpkg)
+        except RuntimeError as err:
+            self.log(message=str(err), log_level=Qgis.Critical)
             self._push_error(
                 self.tr("Issue when trying to create destination geopackage file ({self.dest_gpkg})").format(self=self)
             )
@@ -324,6 +321,7 @@ class OsmAndBridge:
             self.project.transformContext(),
             self.dlg_import.device_source,
             self._import_finished,
+            skip_layers=() if self.dlg_import.cB_track_points.isChecked() else ("track_points",),
         )
         task_id = QgsApplication.taskManager().addTask(self.import_task)
         self._show_import_progress(task_id)
@@ -430,15 +428,6 @@ class OsmAndBridge:
         if not self.extent.isEmpty():
             self.iface.mapCanvas().zoomToFeatureExtent(self.extent)
         self.iface.mapCanvas().refresh()
-
-        # remove the temp_table created to generate the destination gpkg
-        try:
-            processing.run(
-                "native:spatialiteexecutesql",
-                {"DATABASE": f"{self.dest_gpkg}|layername=temp_table", "SQL": "drop table temp_table"},
-            )
-        except Exception:
-            pass
 
         # final message
         if outcome.cancelled:

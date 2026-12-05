@@ -21,6 +21,7 @@ class TestPlgPreferences(unittest.TestCase):
         self.assertFalse(settings.debug_mode)
         self.assertFalse(settings.hide_unstable_warning_message)
         self.assertFalse(settings.hide_duration_message)
+        self.assertTrue(settings.import_track_points)
         self.assertEqual(settings.version, __version__)
 
     def test_set_and_get(self):

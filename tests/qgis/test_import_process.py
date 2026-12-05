@@ -28,7 +28,7 @@ from qgis.testing import start_app
 
 start_app()
 
-from OsmAnd_bridge.core.geopackage import create_empty_gpkg_layer  # noqa: E402
+from OsmAnd_bridge.core.geopackage import create_empty_geopackage  # noqa: E402
 from OsmAnd_bridge.core.import_process import (  # noqa: E402
     GPX_KIND_TRACK,
     PHOTO_URL_EXPRESSION,
@@ -36,7 +36,7 @@ from OsmAnd_bridge.core.import_process import (  # noqa: E402
     import_avnotes,
     import_gpx_track_file,
 )
-from OsmAnd_bridge.toolbelt.qgis_compat import new_field, no_geometry_type, null_rectangle  # noqa: E402
+from OsmAnd_bridge.toolbelt.qgis_compat import new_field, null_rectangle  # noqa: E402
 
 DIR_OSMAND_FILES = Path(__file__).parents[1] / "fixtures" / "osmand_files"
 
@@ -57,9 +57,7 @@ class TestImportGpx(unittest.TestCase):
     def setUp(self):
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.dest_gpkg = str(Path(self.tmp_dir.name) / "test_OsmAnd_bridge.gpkg")
-        schema = QgsFields()
-        schema.append(new_field("bool_field", "bool"))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
+        create_empty_geopackage(self.dest_gpkg)
         self.plugin = FakePlugin(self.dest_gpkg)
 
     def tearDown(self):
@@ -162,9 +160,7 @@ class TestGroups(unittest.TestCase):
     def setUp(self):
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.dest_gpkg = str(Path(self.tmp_dir.name) / "test_OsmAnd_bridge.gpkg")
-        schema = QgsFields()
-        schema.append(new_field("bool_field", "bool"))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
+        create_empty_geopackage(self.dest_gpkg)
         self.plugin = FakePlugin(self.dest_gpkg)
         self.root = QgsProject.instance().layerTreeRoot()
 
@@ -216,9 +212,7 @@ class TestImportAvNotes(unittest.TestCase):
         dest = Path(self.tmp_dir.name)
         (dest / "avnotes").mkdir()
         self.dest_gpkg = str(dest / "test_OsmAnd_bridge.gpkg")
-        schema = QgsFields()
-        schema.append(new_field("bool_field", "bool"))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
+        create_empty_geopackage(self.dest_gpkg)
 
         self.plugin = FakePlugin(self.dest_gpkg)
         self.plugin.dlg_import = SimpleNamespace(

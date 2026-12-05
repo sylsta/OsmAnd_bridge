@@ -1,0 +1,34 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<gpx version="1.1" creator="OsmAnd~ 4.8.6" xmlns="http://www.topografix.com/GPX/1/1" xmlns:osmand="https://osmand.net" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">
+  <metadata>
+    <name>Col du Vent</name>
+  </metadata>
+  <trk>
+    <name>Col du Vent</name>
+    <trkseg>
+      <trkpt lat="43.933" lon="3.588">
+        <ele>420</ele>
+      </trkpt>
+      <trkpt lat="43.9342" lon="3.5901">
+        <ele>450</ele>
+      </trkpt>
+      <trkpt lat="43.9355" lon="3.5925">
+        <ele>485</ele>
+      </trkpt>
+      <trkpt lat="43.9369" lon="3.595">
+        <ele>520</ele>
+      </trkpt>
+      <trkpt lat="43.9381" lon="3.5978">
+        <ele>560</ele>
+      </trkpt>
+      <trkpt lat="43.939" lon="3.6003">
+        <ele>600</ele>
+      </trkpt>
+    </trkseg>
+  </trk>
+  <extensions>
+    <osmand:color>#ff20a040</osmand:color>
+    <osmand:width>12</osmand:width>
+    <osmand:show_arrows>false</osmand:show_arrows>
+  </extensions>
+</gpx>

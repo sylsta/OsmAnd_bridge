@@ -65,6 +65,10 @@ data o telemóvel não fornece é copiado de imediato para a ler. Em macOS, o te
 Selecione os trilhos a importar (botões *Selecionar tudo* e *Limpar seleção* junto à tabela; as colunas
 podem ser ordenadas), assinale os outros dados, escolha a pasta de destino e clique em **OK**.
 
+Sob a tabela, **Importar os pontos de trilho** pode ser desmarcada para importar só as linhas dos trilhos,
+sem as camadas das posições gravadas (um ponto por posição GPS, com hora, altitude, velocidade…): o
+GeoPackage e o projeto ficam mais leves. A escolha é mantida para as importações seguintes.
+
 A importação decorre em segundo plano: o QGIS continua utilizável. Uma barra de progresso na barra de
 mensagens, e a tarefa na barra de estado, mostram o seu avanço. **Cancelar** interrompe-a depois do
 ficheiro em curso; as camadas já importadas são mantidas. Só corre uma importação de cada vez.

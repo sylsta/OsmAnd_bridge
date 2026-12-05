@@ -43,6 +43,14 @@
 <context>
     <name>Dialog</name>
     <message>
+        <source>Import the track points (one point per GPS position)</source>
+        <translation>استيراد نقاط المضمار (نقطة لكل موقع GPS)</translation>
+    </message>
+    <message>
+        <source>The track points layers hold every recorded position (time, elevation, speed...). Without them, only the track lines are imported: smaller GeoPackage and project.</source>
+        <translation>تحتوي طبقات نقاط المضمار على كل موقع مسجّل (الوقت، الارتفاع، السرعة...). من دونها لا تُستورد إلا خطوط المضمارات: GeoPackage ومشروع أخف.</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>

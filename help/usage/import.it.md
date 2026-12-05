@@ -67,6 +67,10 @@ Selezionate le tracce da importare (pulsanti *Seleziona tutto* e *Cancella selez
 tabella; le colonne si possono ordinare), spuntate gli altri dati, scegliete la cartella di destinazione
 e fate clic su **OK**.
 
+Sotto la tabella, **Importare i punti della traccia** può essere tolta per importare solo le linee delle
+tracce, senza i layer delle posizioni registrate (un punto per posizione GPS, con ora, quota, velocità…):
+GeoPackage e progetto sono più leggeri. La scelta viene mantenuta per le importazioni successive.
+
 L'importazione si svolge in background: QGIS resta utilizzabile. Una barra di avanzamento nella barra dei
 messaggi, e l'attività nella barra di stato, ne mostrano l'avanzamento. **Annulla** la interrompe dopo il
 file in corso; i layer già importati vengono mantenuti. Si esegue una sola importazione alla volta.

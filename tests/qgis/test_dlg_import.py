@@ -17,6 +17,7 @@ start_app()
 
 from OsmAnd_bridge.core.device_source import DeviceSource, tracks_from_listing  # noqa: E402
 from OsmAnd_bridge.gui.dlg_import import OsmAndBridgeImportDialog  # noqa: E402
+from OsmAnd_bridge.toolbelt.preferences import PlgOptionsManager  # noqa: E402
 
 DIR_OSMAND_FILES = Path(__file__).parents[1] / "fixtures" / "osmand_files"
 
@@ -36,6 +37,7 @@ class TestImportDialog(unittest.TestCase):
         self.dest = tempfile.TemporaryDirectory()
 
     def tearDown(self):
+        PlgOptionsManager.set_value_from_key("import_track_points", True)
         self.dialog.release_device_files()
         self.dialog.close()
         self.dialog.deleteLater()
@@ -63,7 +65,7 @@ class TestImportDialog(unittest.TestCase):
 
     def test_local_folder(self):
         self.open_folder(str(DIR_OSMAND_FILES))
-        self.assertEqual(len(self.table_rows()), 5)
+        self.assertEqual(len(self.table_rows()), 6)
         self.assertIn("Hiking/Pic_Saint-Loup.gpx", self.table_rows())
         # only the recorded tracks are selected
         self.assertEqual(self.selected_rows(), sorted(r for r in self.table_rows() if r.startswith("rec/")))
@@ -82,7 +84,7 @@ class TestImportDialog(unittest.TestCase):
             check_box.setChecked(False)
         self.assertFalse(ok_enabled(self.dialog))
         self.dialog.select_all_tracks()
-        self.assertEqual(len(self.selected_rows()), 5)
+        self.assertEqual(len(self.selected_rows()), 6)
         self.assertTrue(ok_enabled(self.dialog))
 
     def test_selection_buttons(self):
@@ -90,7 +92,7 @@ class TestImportDialog(unittest.TestCase):
         select_all, clear = self.dialog.selectAllTracksPB, self.dialog.clearPB
         self.assertFalse(select_all.isEnabled() or clear.isEnabled())  # empty table
         self.open_folder(str(DIR_OSMAND_FILES))
-        self.assertTrue(select_all.isEnabled() and clear.isEnabled())  # 4 of the 5 tracks selected
+        self.assertTrue(select_all.isEnabled() and clear.isEnabled())  # 4 of the 6 tracks selected
         self.dialog.select_all_tracks()
         self.assertFalse(select_all.isEnabled())
         self.assertTrue(clear.isEnabled())
@@ -101,6 +103,22 @@ class TestImportDialog(unittest.TestCase):
         self.dialog.tW_tracks.selectRow(0)
         self.assertEqual(len(self.dialog.tW_tracks.selectionModel().selectedRows()), 1)
         self.assertTrue(select_all.isEnabled() and clear.isEnabled())
+
+    def test_track_points_check_box(self):
+        """Ticked by default, enabled with the tracks table, remembered from one import to the next."""
+        check_box = self.dialog.cB_track_points
+        self.assertTrue(check_box.isChecked())
+        self.assertFalse(check_box.isEnabled())  # no track listed yet
+        self.open_folder(str(DIR_OSMAND_FILES))
+        self.assertTrue(check_box.isEnabled())
+        check_box.setChecked(False)
+        self.assertFalse(PlgOptionsManager.get_value_from_key("import_track_points", True, exp_type=bool))
+        other = OsmAndBridgeImportDialog()
+        self.assertFalse(other.cB_track_points.isChecked())
+        other.deleteLater()
+        with tempfile.TemporaryDirectory() as empty:
+            self.open_folder(empty)
+        self.assertFalse(check_box.isEnabled())
 
     def test_folder_without_data(self):
         with tempfile.TemporaryDirectory() as empty:
@@ -138,7 +156,7 @@ class TestImportDialog(unittest.TestCase):
         # choosing another folder forgets the phone
         self.open_folder(str(DIR_OSMAND_FILES))
         self.assertIsNone(self.dialog.device_source)
-        self.assertEqual(len(self.table_rows()), 5)
+        self.assertEqual(len(self.table_rows()), 6)
         shutil.rmtree(local_root, ignore_errors=True)
 
 

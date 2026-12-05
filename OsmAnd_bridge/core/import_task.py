@@ -65,6 +65,7 @@ class OsmAndImportTask(QgsTask):
         transform_context,
         device_source: Optional[DeviceSource] = None,
         on_finished: Optional[Callable[["OsmAndImportTask"], None]] = None,
+        skip_layers: tuple = (),
     ):
         try:
             can_cancel = QgsTask.Flag.CanCancel
@@ -77,6 +78,8 @@ class OsmAndImportTask(QgsTask):
         self.transform_context = transform_context
         self.device_source = device_source
         self.on_finished = on_finished
+        #: GDAL GPX layers not imported, e.g. ("track_points",) (plugin settings)
+        self.skip_layers = tuple(skip_layers)
         self.outcome = ImportOutcome()
         #: label of the job being processed, for the progress message
         self.current_label = ""
@@ -117,7 +120,9 @@ class OsmAndImportTask(QgsTask):
         if job.from_device:
             os.makedirs(os.path.dirname(job.local_path), exist_ok=True)
             fetch(job.label, job.local_path)
-        return write_gpx_layers(job.local_path, job.prefix, job.kind, self.dest_gpkg, self.transform_context)
+        return write_gpx_layers(
+            job.local_path, job.prefix, job.kind, self.dest_gpkg, self.transform_context, self.skip_layers
+        )
 
     def _run_avnotes(self, job: ImportJob, fetch) -> List[ImportedLayer]:
         if job.from_device:

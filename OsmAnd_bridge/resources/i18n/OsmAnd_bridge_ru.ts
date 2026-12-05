@@ -43,6 +43,14 @@
 <context>
     <name>Dialog</name>
     <message>
+        <source>Import the track points (one point per GPS position)</source>
+        <translation>Импортировать точки трека (одна точка на каждую позицию GPS)</translation>
+    </message>
+    <message>
+        <source>The track points layers hold every recorded position (time, elevation, speed...). Without them, only the track lines are imported: smaller GeoPackage and project.</source>
+        <translation>Слои точек трека содержат каждую записанную позицию (время, высота, скорость...). Без них импортируются только линии треков: GeoPackage и проект становятся легче.</translation>
+    </message>
+    <message>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;br/&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>

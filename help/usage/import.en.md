@@ -12,6 +12,7 @@ Import tracks, favorites, itinerary and AV notes**.
 │  ┌──────────────────────────────────────┐  [✓] [✗]       │
 │  │ Name             │ Size  │ Modified  │                │
 │  └──────────────────────────────────────┘                │
+│  ☑ Import the track points (one point per GPS position)  │
 │  Select the point feature(s) you want to download:       │
 │  ☑ Favorites    ☑ Itinerary    ☑ AV notes                │
 │                                                          │
@@ -79,6 +80,10 @@ does not give is copied at once to read it. On macOS, the phone mounted by MacDr
 
 Select the tracks to import (**Select All** and **Clear selection** buttons next to the table; the columns can be
 sorted), tick the other data, choose the destination folder and click **OK**.
+
+Under the table, **Import the track points** can be unticked to import only the track lines, without the
+layers of the recorded positions (one point per GPS position, with time, elevation, speed…): the
+GeoPackage and the project are smaller. The choice is remembered for the next imports.
 
 The import runs in the background: QGIS stays usable. A progress bar in the message bar, and the task in
 the status bar, show its progress. **Cancel** stops it after the file being imported; the layers already

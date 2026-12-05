@@ -28,8 +28,8 @@ import shutil
 import tempfile
 import traceback
 from contextlib import contextmanager
-from dataclasses import dataclass
-from typing import Callable, Iterable, List, Tuple
+from dataclasses import dataclass, field
+from typing import Callable, Dict, Iterable, List, Tuple
 
 import qgis
 from qgis.core import (
@@ -48,6 +48,7 @@ from qgis.core import (
     QgsWkbTypes,
 )
 from qgis.PyQt.QtCore import QCoreApplication
+from qgis.PyQt.QtGui import QColor
 
 from ..__about__ import DIR_PLUGIN_ROOT
 from ..toolbelt.log_handler import PlgLogger
@@ -61,7 +62,15 @@ from ..toolbelt.qgis_compat import (
 from .avnotes import media_type_from_file_name, parse_avnote_file_name
 from .favorites import is_favorites_file_name
 from .gpx_extensions import add_ogr_namespace
-from .osmand_style import COLOR_FIELD, osmand_color_expression
+from .osmand_style import (
+    COLOR_FIELD,
+    WIDTH_FIELD,
+    normalize_osmand_color,
+    osmand_color_expression,
+    osmand_width_expression,
+    osmand_width_mm,
+    read_gpx_appearance,
+)
 
 # Strings are translated with an explicit "OsmAndBridge" context, the context of
 # OsmAndBridge.tr(): pylupdate5 puts self.tr() calls made outside of a class into
@@ -133,6 +142,9 @@ class ImportedLayer:
     #: STYLE_GPX, STYLE_AUDIO, STYLE_VIDEO or STYLE_PICTURE
     style: str = STYLE_GPX
     translate_name: bool = False
+    #: OsmAnd appearance given for the whole GPX file ({"color": ..., "width": ...}),
+    #: for the tracks layer (see osmand_style.read_gpx_appearance)
+    appearance: Dict[str, str] = field(default_factory=dict)
 
 
 def gpx_kind_from_file_name(filename: str) -> str:
@@ -173,7 +185,9 @@ def _gpx_group(kind: str, type_group: str) -> Tuple[str, Tuple[str, ...]]:
     return type_group, ()
 
 
-def write_gpx_layers(filename: str, prefix: str, kind: str, dest_gpkg: str, transform_context) -> List[ImportedLayer]:
+def write_gpx_layers(
+    filename: str, prefix: str, kind: str, dest_gpkg: str, transform_context, skip_layers: Iterable[str] = ()
+) -> List[ImportedLayer]:
     """Copy the non-empty layers of a GPX file into the GeoPackage.
 
     Safe to call outside of the main thread: the project is not touched.
@@ -190,6 +204,7 @@ def write_gpx_layers(filename: str, prefix: str, kind: str, dest_gpkg: str, tran
     :param kind: GPX_KIND_TRACK, GPX_KIND_FAVORITES or GPX_KIND_ITINERARY (layer group)
     :param dest_gpkg: destination GeoPackage, which must exist
     :param transform_context: QgsCoordinateTransformContext of the project
+    :param skip_layers: GDAL GPX layers not to import, e.g. ("track_points",)
     :return: the layers written, empty if the file holds nothing (or does not exist)
     :raises Exception: when the file cannot be read or written
     """
@@ -206,6 +221,8 @@ def write_gpx_layers(filename: str, prefix: str, kind: str, dest_gpkg: str, tran
         # GPX_USE_EXTENSIONS still helps GDAL versions that read it when opening the file
         with gdal_config_option("GPX_USE_EXTENSIONS", "YES"):
             for gpx_layer, type_group in GPX_LAYER_TYPES:
+                if gpx_layer in skip_layers:
+                    continue
                 sublayer = QgsVectorLayer(f"{source}|layername={gpx_layer}", gpx_layer, "ogr")
                 if not sublayer.isValid() or sublayer.featureCount() <= 0:
                     continue
@@ -216,7 +233,11 @@ def write_gpx_layers(filename: str, prefix: str, kind: str, dest_gpkg: str, tran
                 write_vector_layer(sublayer, dest_gpkg, transform_context, options)
                 del sublayer  # release the GPX file before the copy is removed
                 group, legacy = _gpx_group(kind, type_group)
-                layers.append(ImportedLayer(options.layerName, options.layerName, group, legacy))
+                imported = ImportedLayer(options.layerName, options.layerName, group, legacy)
+                if gpx_layer == "tracks":
+                    # colour and width given for the whole file: GDAL does not read them
+                    imported.appearance = read_gpx_appearance(source)
+                layers.append(imported)
         return layers
     finally:
         if tmp_dir is not None:
@@ -362,30 +383,73 @@ def _is_line_layer(layer) -> bool:
     return layer.geometryType() in line_types
 
 
-def apply_osmand_colors(layer) -> bool:
-    """Colour the features of a layer with their OsmAnd colour (osmand_color field).
-
-    Features without colour keep the colour of the default style.
-
-    :return: True if the style was changed
-    """
-    index = layer.fields().indexOf(COLOR_FIELD)
-    if index < 0 or not any(value not in (None, "") for value in layer.uniqueValues(index)):
-        return False
+def _symbol_layers(layer) -> list:
     renderer = layer.renderer()
     symbol = renderer.symbol() if renderer is not None and hasattr(renderer, "symbol") else None
     if symbol is None:
+        return []
+    return [symbol.symbolLayer(i) for i in range(symbol.symbolLayerCount())]
+
+
+def _has_values(layer, field_name: str) -> bool:
+    index = layer.fields().indexOf(field_name)
+    return index >= 0 and any(value not in (None, "") for value in layer.uniqueValues(index))
+
+
+def apply_osmand_colors(layer, file_color: str = None) -> bool:
+    """Colour the features of a layer as in OsmAnd.
+
+    The colour of each feature (osmand_color field) comes first, then the colour
+    given for the whole GPX file (``file_color``), then the default style.
+
+    :param layer: layer added to the project
+    :param file_color: OsmAnd colour of the whole file ("#AARRGGBB" or "#RRGGBB"), if any
+    :return: True if the style was changed
+    """
+    file_color = normalize_osmand_color(file_color)
+    per_feature = _has_values(layer, COLOR_FIELD)
+    symbol_layers = _symbol_layers(layer)
+    if not symbol_layers or not (per_feature or file_color):
         return False
     # lines: stroke colour; points and polygons: fill colour
-    is_line = _is_line_layer(layer)
-    color_property = symbol_layer_property("StrokeColor" if is_line else "FillColor")
-    for i in range(symbol.symbolLayerCount()):
-        symbol_layer = symbol.symbolLayer(i)
-        # color() is the line colour of a simple line, the fill colour of a simple marker
-        default_color = symbol_layer.color().name()
-        symbol_layer.setDataDefinedProperty(
-            color_property, QgsProperty.fromExpression(osmand_color_expression(default_color))
-        )
+    color_property = symbol_layer_property("StrokeColor" if _is_line_layer(layer) else "FillColor")
+    for symbol_layer in symbol_layers:
+        if file_color:
+            symbol_layer.setColor(QColor(file_color))
+        if per_feature:
+            # color() is the line colour of a simple line, the fill colour of a simple marker
+            default_color = symbol_layer.color().name()
+            symbol_layer.setDataDefinedProperty(
+                color_property, QgsProperty.fromExpression(osmand_color_expression(default_color))
+            )
+    layer.triggerRepaint()
+    return True
+
+
+def apply_osmand_width(layer, file_width: str = None) -> bool:
+    """Draw the lines of a layer with their OsmAnd width ("thin", "medium", "bold", 1 to 24 px).
+
+    The width of each feature (osmand_width field) comes first, then the width given
+    for the whole GPX file (``file_width``), then the default style. Points are not
+    changed.
+
+    :return: True if the style was changed
+    """
+    if not _is_line_layer(layer):
+        return False
+    file_width_mm = osmand_width_mm(file_width)
+    per_feature = _has_values(layer, WIDTH_FIELD)
+    symbol_layers = [sl for sl in _symbol_layers(layer) if hasattr(sl, "setWidth")]
+    if not symbol_layers or not (per_feature or file_width_mm):
+        return False
+    for symbol_layer in symbol_layers:
+        if file_width_mm:
+            symbol_layer.setWidth(file_width_mm)
+        if per_feature:
+            symbol_layer.setDataDefinedProperty(
+                symbol_layer_property("StrokeWidth"),
+                QgsProperty.fromExpression(osmand_width_expression(symbol_layer.width())),
+            )
     layer.triggerRepaint()
     return True
 
@@ -431,7 +495,8 @@ def add_imported_layers(self: object, layers: List[ImportedLayer]) -> list:
             PlgLogger.log(message=f"{self.dest_gpkg}: cannot open {imported.gpkg_layer}", log_level=Qgis.Critical)
             continue
         if imported.style == STYLE_GPX:
-            apply_osmand_colors(layer)
+            apply_osmand_colors(layer, imported.appearance.get("color"))
+            apply_osmand_width(layer, imported.appearance.get("width"))
         else:
             _apply_avnote_style(layer, imported.style)
 

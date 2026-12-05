@@ -14,7 +14,8 @@ Unreleased
 
 - Tracks outside `tracks/rec/` (planned routes, imported tracks, user folders) are listed in the tracks table; recorded tracks stay selected by default. Their layer names start with their folders (`Hiking_Pic_Saint-Loup_tracks`), and a name already used in the same import gets `_2`, `_3`…
 - OsmAnd data stored in the GPX `<extensions>` (speed, colour, icon, address…) are kept as `osmand_*` fields, even when they only appear late in the file: GDAL then reads a copy of the file with `xmlns:ogr` on its root element, since `GPX_USE_EXTENSIONS` alone creates the fields but leaves them empty
-- Tracks, favorites and map markers keep the colour chosen in OsmAnd (`osmand_color`), through a data-defined symbol colour
+- Tracks, favorites and map markers keep the colour chosen in OsmAnd (`osmand_color`), and tracks their width (`osmand_width`: thin, medium, bold or 1 to 24 px, converted to millimetres), read on each track or for the whole GPX file (`<gpx><extensions>`, which GDAL does not read)
+- "Import the track points" check box in the import window (ticked by default, remembered from one import to the next): unticked, only the track lines are imported, without the layers of the recorded positions
 
 ### Changed
 
@@ -22,6 +23,7 @@ Unreleased
 - The favorites layer tree group is named `Favorites` (translated, e.g. `Favoris`) instead of `favorites`; a `favorites` group from an earlier import is renamed
 - The import runs in the background (QGIS task): QGIS stays usable, with a progress bar and a Cancel button; layers already imported are kept when cancelling
 - On a phone (Linux and Windows), `tracks/` and `avnotes/` are only listed when searching it: the selected tracks and the located AV notes are copied during the import (only `favorites/` and `itinerary.gpx` are copied at once)
+- The GeoPackage is created empty with GDAL, instead of with a temporary table removed at the end through a SpatiaLite processing algorithm
 - Calls deprecated in QGIS (`writeAsVectorFormatV2`, `QgsRectangle.setMinimal`, `QVariant` field types…) replaced, with fallbacks for QGIS 3.22
 - Tests of the import window, of the background import (folder and simulated phone) and of the OsmAnd colours
 - The "Select all" and "Clear selection" buttons have icons of their own (check mark and cross), the same on every system

@@ -12,6 +12,7 @@ bridge → Import de traces, favoris, marques et notes audios, vidéos et photos
 │  ┌──────────────────────────────────────┐  [✓] [✗]           │
 │  │ Nom              │ Taille │ Modifié  │                    │
 │  └──────────────────────────────────────┘                    │
+│  ☑ Importer les points de trace (un point par position GPS)  │
 │  Sélectionnez les couches de points à télécharger :          │
 │  ☑ Favoris    ☑ Itinéraire    ☑ Notes audiovisuelles         │
 │                                                              │
@@ -84,6 +85,10 @@ téléphone monté par MacDroid est lu directement.
 Sélectionnez les traces à importer (boutons *Sélectionner tout* et *Effacer la sélection* à côté du
 tableau ; les colonnes peuvent être triées), cochez les autres données, choisissez le dossier de
 destination et cliquez sur **OK**.
+
+Sous le tableau, **Importer les points de trace** peut être décochée pour n'importer que les lignes des
+traces, sans les couches des positions enregistrées (un point par position GPS, avec heure, altitude,
+vitesse…) : le GeoPackage et le projet sont plus légers. Le choix est conservé pour les imports suivants.
 
 L'import se déroule en arrière-plan : QGIS reste utilisable. Une barre de progression dans la barre de
 messages, et la tâche dans la barre d'état, montrent son avancement. **Annuler** l'arrête après le fichier

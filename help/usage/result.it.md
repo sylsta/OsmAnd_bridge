@@ -42,7 +42,8 @@
   gruppo: una seconda importazione aggiunge i suoi layer negli stessi gruppi. I nomi dei gruppi seguono
   la lingua di QGIS.
 - La mappa è centrata sui dati importati.
-- Tracce, preferiti e marcatori mantengono il colore scelto in OsmAnd (vedi [Dati importati](data.md)).
+- Tracce, preferiti e marcatori mantengono il colore scelto in OsmAnd, e le tracce il loro spessore (vedi
+  [Dati importati](data.md)).
 
 ## Note audio, video e foto
 

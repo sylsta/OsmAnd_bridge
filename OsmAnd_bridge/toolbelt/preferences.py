@@ -25,6 +25,9 @@ class PlgSettingsStructure:
     debug_mode: bool = False
     version: str = __version__
 
+    # import window: last choice of the "Import the track points" check box
+    import_track_points: bool = True
+
     # "don't show this message again" checkboxes
     hide_unstable_warning_message: bool = False
     hide_duration_message: bool = False

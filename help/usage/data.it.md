@@ -49,8 +49,11 @@ preferiti, colore e spessore delle tracce… Questi valori sono conservati in ca
 `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), anche quando compaiono solo
 molto avanti nel file.
 
-I colori scelti in OsmAnd (`osmand_color`) vengono usati dai simboli delle tracce, dei preferiti e dei
-marcatori; gli elementi senza colore mantengono lo stile predefinito.
+I colori e gli spessori scelti in OsmAnd vengono usati dai simboli: colore (`osmand_color`) delle tracce,
+dei preferiti e dei marcatori, spessore (`osmand_width`) delle tracce. Vengono letti su ogni traccia, o
+per l'intero file GPX quando OsmAnd li indica a quel livello. Gli spessori sono convertiti in millimetri:
+sottile 0,4, medio 0,8, spesso 1,4, spessore personalizzato 0,15 mm per pixel. Gli elementi senza colore
+né spessore mantengono lo stile predefinito.
 
 ## Note audio, video e foto
 

@@ -49,8 +49,11 @@ endereço dos favoritos, cor e espessura dos trilhos… Estes valores são manti
 por `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), mesmo quando só aparecem
 muito adiante no ficheiro.
 
-As cores escolhidas no OsmAnd (`osmand_color`) são usadas pelos símbolos dos trilhos, dos favoritos e dos
-marcadores; os elementos sem cor mantêm o estilo por omissão.
+As cores e espessuras escolhidas no OsmAnd são usadas pelos símbolos: cor (`osmand_color`) dos trilhos,
+dos favoritos e dos marcadores, espessura (`osmand_width`) dos trilhos. São lidas em cada trilho, ou para
+todo o ficheiro GPX quando o OsmAnd as indica a esse nível. As espessuras são convertidas em milímetros:
+fina 0,4, média 0,8, grossa 1,4, espessura personalizada 0,15 mm por píxel. Os elementos sem cor nem
+espessura mantêm o estilo por omissão.
 
 ## Notas de áudio, vídeo e fotografia
 
