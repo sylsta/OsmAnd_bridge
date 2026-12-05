@@ -49,6 +49,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ..__about__ import DIR_PLUGIN_ROOT
+from ..core.osmand_locator import find_osmand_candidates
 from ..toolbelt.msgbox import msgbox_setting
 from ..toolbelt.preferences import PlgOptionsManager
 
@@ -458,8 +459,11 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         Search OsmAnd files on the selected MTP device and copy them to a
         temporary directory so the rest of the plugin can process them normally.
 
-        - Linux  : uses MTPClient.copy_from_device() (KIO/gvfs backend).
-        - Windows: uses comtypes / win_access (unchanged).
+        The OsmAnd data folder is found by core.osmand_locator, the same way on
+        every platform; only the way to list the device folders differs:
+
+        - Linux  : MTPClient (KIO/gvfs backend), files copied to a temporary directory.
+        - Windows: MTPClient (WPD COM backend), files copied to a temporary directory.
         - macOS  : MacDroid mounts the device as a real filesystem; no copy needed.
         """
         title = self.tr("Warning")
@@ -480,17 +484,9 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         # They are identical here but kept separate for clarity.
         items_list = ["/avnotes/", "/tracks/rec/", "/favorites/", "/itinerary.gpx"]
 
-        # Possible OsmAnd root paths on the Android device storage
-        potential_paths = [
-            "/Android/data/net.osmand/files",
-            "/Android/data/net.osmand.plus/files",
-            "/Android/media/net.osmand/files",
-            "/Android/media/net.osmand.plus/files",
-            "/Android/obb/net.osmand/files",
-            "/Android/obb/net.osmand.plus/files",
-        ]
+        system = platform.system()
 
-        if platform.system() != "Darwin":
+        if system != "Darwin":
             # Create a temporary directory; sub-directories are created on demand
             # by copy_from_device_to_exact, except tracks/rec which needs its
             # parent created first.
@@ -503,9 +499,10 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             os.makedirs(tmp_dir_name + "/tracks/rec", exist_ok=True)
 
         # ==============================================================
-        # Linux — KIO/gvfs via MTPClient
+        # Linux (KIO/gvfs) and Windows (WPD COM) — MTP via MTPClient
         # ==============================================================
-        if platform.system() == "Linux":
+        if system in ("Linux", "Windows"):
+            log_prefix = f"{system} MTP"
             if MTPClient is None:
                 QGuiApplication.restoreOverrideCursor()
                 QMessageBox.warning(
@@ -521,43 +518,23 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 QMessageBox.warning(self, self.title_cant_connect, self.message_cant_connect)
                 return
 
-            # Retrieve the device identifier stored as userData in the combo-box.
-            # KIO: short name (e.g. "Smini"); gvfs: full mount-point path.
+            # Device identifier stored as userData in the combo-box.
+            # KIO: short name (e.g. "Smini"); gvfs: mount point or mtp:// URI; Windows: friendly name.
             selected_device = self.cBdeviceList.currentData()
             if selected_device is None:
                 selected_device = self.cBdeviceList.currentText()
 
-            # Identify the OsmAnd root path on the device by iterating over
-            # storage roots (e.g. "Espace de stockage interne partagé") and
-            # candidate sub-paths. We confirm a match by checking that the
-            # listed contents include at least one known OsmAnd marker.
-            osmand_root_on_device = None
-            osmand_markers = {"tracks", "favorites", "avnotes", "itinerary.gpx", "voice"}
-            for storage_root in client.list_folder(selected_device, ""):
-                for path in potential_paths:
-                    probe = f"{storage_root}/{path.lstrip('/')}"
-                    try:
-                        contents = client.list_folder(selected_device, probe)
-                        if contents and osmand_markers.intersection(set(contents)):
-                            osmand_root_on_device = probe
-                            QgsMessageLog.logMessage(
-                                f"Linux MTP: OsmAnd data found at {osmand_root_on_device}",
-                                self.plugin_name,
-                                level=Qgis.Info,
-                            )
-                            break
-                    except Exception:
-                        pass
-                if osmand_root_on_device:
-                    break
-            message_not_found = self.tr(
-                "OsmAnd files could not be found on {selected_device}. "
-                "Check that MTP transport is selected on it. Unlock it. Try remove ADB. "
-                "As a last resort, copy files to your hard disk and import them "
-                "into QGIS from the local directory."
-            ).format(selected_device=selected_device)
-            if not osmand_root_on_device:
+            candidates = find_osmand_candidates(lambda path: client.list_folder(selected_device, path))
+            self._log_osmand_candidates(log_prefix, candidates)
+
+            if not candidates:
                 QGuiApplication.restoreOverrideCursor()
+                message_not_found = self.tr(
+                    "OsmAnd files could not be found on {selected_device}. "
+                    "Check that MTP transport is selected on it. Unlock it. Try remove ADB. "
+                    "As a last resort, copy files to your hard disk and import them "
+                    "into QGIS from the local directory."
+                ).format(selected_device=selected_device)
                 msg = QMessageBox()
                 msg.setWindowTitle(self.tr("No files found"))
                 msg.setText(message_not_found)
@@ -565,6 +542,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 _qmessagebox_set_buttons_ok(msg)
                 msg.exec()
                 return
+
+            osmand_root_on_device = candidates[0].path
 
             # Copy each OsmAnd item to the exact local path expected by
             # osmand_root_path_changed:
@@ -578,106 +557,24 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 try:
                     client.copy_from_device_to_exact(selected_device, src_path, dst_exact)
                     QgsMessageLog.logMessage(
-                        f"Linux MTP: copied {src_path} -> {dst_exact}", self.plugin_name, level=Qgis.Info
+                        f"{log_prefix}: copied {src_path} -> {dst_exact}", self.plugin_name, level=Qgis.Info
                     )
                 except Exception as e:
                     QgsMessageLog.logMessage(
-                        f"Linux MTP: could not copy {src_path}: {e}", self.plugin_name, level=Qgis.Warning
-                    )
-
-        # ==============================================================
-        # Windows — WPD COM backend via MTPClient (mtp_access_windows)
-        # Uses the same logic as the Linux section.
-        # ==============================================================
-        elif platform.system() == "Windows":
-            if MTPClient is None:
-                QGuiApplication.restoreOverrideCursor()
-                QMessageBox.warning(
-                    self, self.title_cant_connect, "MTP backend not available. Check plugin installation."
-                )
-                return
-
-            try:
-                client = MTPClient()
-            except RuntimeError as e:
-                QGuiApplication.restoreOverrideCursor()
-                QgsMessageLog.logMessage(str(e), self.plugin_name, level=Qgis.Critical)
-                QMessageBox.warning(self, self.title_cant_connect, self.message_cant_connect)
-                return
-
-            selected_device = self.cBdeviceList.currentData()
-            if selected_device is None:
-                selected_device = self.cBdeviceList.currentText()
-
-            # Find the OsmAnd root path by checking storage roots against
-            # known candidate paths and confirming with OsmAnd marker files.
-            osmand_root_on_device = None
-            osmand_markers = {"tracks", "favorites", "avnotes", "itinerary.gpx", "voice"}
-            for storage_root in client.list_folder(selected_device, ""):
-                for path in potential_paths:
-                    probe = f"{storage_root}/{path.lstrip('/')}"
-                    try:
-                        contents = client.list_folder(selected_device, probe)
-                        if contents and osmand_markers.intersection(set(contents)):
-                            osmand_root_on_device = probe
-                            QgsMessageLog.logMessage(
-                                f"Windows MTP: OsmAnd data found at {osmand_root_on_device}",
-                                self.plugin_name,
-                                level=Qgis.Info,
-                            )
-                            break
-                    except Exception:
-                        pass
-                if osmand_root_on_device:
-                    break
-            message_not_found = self.tr(
-                "OsmAnd files could not be found on {selected_device}. "
-                "Check that MTP transport is selected on it. Unlock it. Try remove ADB. "
-                "As a last resort, copy files to your hard disk and import them "
-                "into QGIS from the local directory."
-            ).format(selected_device=selected_device)
-            if not osmand_root_on_device:
-                QGuiApplication.restoreOverrideCursor()
-                msg = QMessageBox()
-                msg.setWindowTitle(self.tr("No files found"))
-                msg.setText(message_not_found)
-                _qmessagebox_set_icon_warning(msg)
-                _qmessagebox_set_buttons_ok(msg)
-                msg.exec()
-                return
-
-            # Copy each OsmAnd item to the exact local path expected by
-            # osmand_root_path_changed (same logic as Linux).
-            for item in items_list:
-                src_path = f"{osmand_root_on_device}{item}".rstrip("/")
-                dst_exact = (tmp_dir_name + item).rstrip("/")
-                try:
-                    client.copy_from_device_to_exact(selected_device, src_path, dst_exact)
-                    QgsMessageLog.logMessage(
-                        f"Windows MTP: copied {src_path} -> {dst_exact}", self.plugin_name, level=Qgis.Info
-                    )
-                except Exception as e:
-                    QgsMessageLog.logMessage(
-                        f"Windows MTP: could not copy {src_path}: {e}", self.plugin_name, level=Qgis.Warning
+                        f"{log_prefix}: could not copy {src_path}: {e}", self.plugin_name, level=Qgis.Warning
                     )
 
         # ==============================================================
         # macOS — MacDroid mounts device as filesystem, no copy needed
         # ==============================================================
-        elif platform.system() == "Darwin":
-            root_path = os.path.join(os.path.expanduser("~"), ".AFTVolumes", self.cBdeviceList.currentText())
-            found = False
-            for root, subdir, _ in os.walk(root_path):
-                for dirname in subdir:
-                    if dirname.startswith("net.osmand"):
-                        tmp_dir_name = os.path.join(root, dirname)
-                        found = True
-                        break
-                if found:
-                    tmp_dir_name = tmp_dir_name + "/files/"
-                    break
+        elif system == "Darwin":
+            device_name = self.cBdeviceList.currentText()
+            mount_point = os.path.join(os.path.expanduser("~"), ".AFTVolumes", device_name)
 
-            if not found:
+            candidates = find_osmand_candidates(lambda path: os.listdir(os.path.join(mount_point, path)))
+            self._log_osmand_candidates("macOS MacDroid", candidates)
+
+            if not candidates:
                 QGuiApplication.restoreOverrideCursor()
                 msg = QMessageBox()
                 msg.setWindowTitle(self.tr("No files found"))
@@ -685,15 +582,35 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                     "OsmAnd files could not be found on {device}. "
                     "Try copying the files to your hard disk and importing "
                     "them into QGIS from the local directory."
-                ).format(device=self.cBdeviceList.currentText())
+                ).format(device=device_name)
                 msg.setText(txt)
                 _qmessagebox_set_icon_warning(msg)
                 _qmessagebox_set_buttons_ok(msg)
                 msg.exec()
                 return
 
+            tmp_dir_name = os.path.join(mount_point, candidates[0].path)
+
         self.QgsFW_osmand_root_path.setFilePath(tmp_dir_name)
         QGuiApplication.restoreOverrideCursor()
+
+    def _log_osmand_candidates(self, log_prefix: str, candidates: list) -> None:
+        """Log every OsmAnd data folder found on the device, and the one used."""
+        if not candidates:
+            QgsMessageLog.logMessage(f"{log_prefix}: no OsmAnd data folder found", self.plugin_name, level=Qgis.Warning)
+            return
+        for candidate in candidates:
+            QgsMessageLog.logMessage(
+                f"{log_prefix}: OsmAnd data found at {candidate.path} ({', '.join(candidate.markers)})",
+                self.plugin_name,
+                level=Qgis.Info,
+            )
+        if len(candidates) > 1:
+            QgsMessageLog.logMessage(
+                f"{log_prefix}: {len(candidates)} OsmAnd data folders found, using {candidates[0].path}",
+                self.plugin_name,
+                level=Qgis.Warning,
+            )
 
     # ------------------------------------------------------------------
     # UI helpers

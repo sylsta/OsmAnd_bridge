@@ -26,9 +26,11 @@ Unreleased
 - Settings are stored with QgsSettings instead of `settings.json`, so they are kept across plugin updates
 - New settings page in the QGIS options dialog (Plugins menu > OsmAnd bridge > Settings)
 - Tooling: ruff and pre-commit, unit tests with pytest, packaging with qgis-plugin-ci, GitLab CI jobs
+- Search of the OsmAnd folder on the device: same logic on Linux, Windows and macOS; every `net.osmand*` app folder under Android/data, media and obb is checked, and the one holding the most user data (tracks, favorites, AV notes, itinerary) is used
 
 ### Fixed
 
+- Device search no longer picks the first OsmAnd folder found (e.g. old leftovers in Android/data, or a folder holding only voice files) instead of the one in use
 - AV notes: wrong coordinates when a file name has no suffix after the short code, and wrong zoom level
 - Track import progress bar is sized on the number of selected tracks
 - Yes/Ok answers in message boxes are detected under Qt6
