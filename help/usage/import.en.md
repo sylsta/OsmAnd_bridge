@@ -65,19 +65,25 @@ import from, or cancel.
 
 ### Copy
 
-On Linux and Windows, the plugin copies `avnotes/`, `tracks/`, `favorites/` and `itinerary.gpx`
-from the phone to a temporary folder, then fills the window as for a local folder. On macOS, the
-phone mounted by MacDroid is read directly.
+On Linux and Windows, the plugin copies `favorites/` and `itinerary.gpx` from the phone to a temporary
+folder, and only lists `tracks/` and `avnotes/`: the window shows the tracks of the phone, and only the
+selected tracks and the located AV notes are copied, when the import runs. The size and date of a track
+are left empty when the phone does not give them. On macOS, the phone mounted by MacDroid is read
+directly.
 
 !!! warning "Be patient"
-    MTP is slow, especially on Linux and with many photos or videos: QGIS may look frozen during the
-    copy. If the copy fails, copy the OsmAnd folder to your computer with your file manager and use
-    **Local directory**.
+    MTP is slow, especially on Linux: searching the phone takes a while, and so does copying many photos
+    or videos during the import. If the copy fails, copy the OsmAnd folder to your computer with your file
+    manager and use **Local directory**.
 
 ## Running the import
 
 Select the tracks to import (**Select All** and **Clear selection** buttons next to the table; the columns can be
 sorted), tick the other data, choose the destination folder and click **OK**.
+
+The import runs in the background: QGIS stays usable. A progress bar in the message bar, and the task in
+the status bar, show its progress. **Cancel** stops it after the file being imported; the layers already
+imported are kept. One import runs at a time.
 
 If a file cannot be imported, the import goes on with the other files. A final message lists the files
 that failed; the QGIS log (**View → Panels → Log Messages**, tab *OsmAnd bridge*) gives the cause.

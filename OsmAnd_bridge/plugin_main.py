@@ -34,17 +34,14 @@ from qgis.core import (
     Qgis,
     QgsApplication,
     QgsCoordinateReferenceSystem,
-    QgsField,
     QgsFields,
     QgsProject,
     QgsRasterLayer,
-    QgsRectangle,
     QgsSettings,
-    QgsWkbTypes,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator, QUrl, QVariant
+from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator, QUrl
 from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication, QIcon
-from qgis.PyQt.QtWidgets import QAction, QApplication, QMessageBox, QProgressBar
+from qgis.PyQt.QtWidgets import QAction, QMessageBox, QProgressBar, QPushButton
 
 # project
 from .__about__ import DIR_PLUGIN_ROOT, __icon_path__, __title__, __uri_documentation__, __version__
@@ -54,14 +51,16 @@ from .core.import_process import (
     GPX_KIND_FAVORITES,
     GPX_KIND_ITINERARY,
     GPX_KIND_TRACK,
-    import_avnotes,
-    import_gpx_track_file,
+    add_imported_layers,
     move_to_group,
+    warn_avnotes_without_location,
 )
+from .core.import_task import JOB_AVNOTES, ImportJob, OsmAndImportTask
 from .core.tracks import track_layer_prefix, unique_name
 from .gui.dlg_import import OsmAndBridgeImportDialog
 from .gui.dlg_settings import PlgOptionsFactory
 from .toolbelt import PlgLogger, PlgOptionsManager
+from .toolbelt.qgis_compat import new_field, no_geometry_type, null_rectangle
 
 
 class OsmAndBridge:
@@ -109,6 +108,9 @@ class OsmAndBridge:
         self.menu_obj = None
         self.options_factory = None
         self.first_start = None
+        #: import running in the background (OsmAndImportTask), None when idle
+        self.import_task = None
+        self._progress_slot = None
 
         # Add a toolbar
         self.toolbar = self.iface.addToolBar("OsmAnd bridge")
@@ -205,6 +207,12 @@ class OsmAndBridge:
 
     def unload(self) -> None:
         """Remove the plugin menu items, icons and settings page from QGIS GUI."""
+        # an import still running would call back an unloaded plugin
+        if self.import_task is not None:
+            self.import_task.on_finished = None
+            self.import_task.cancel()
+            self.import_task = None
+
         if self.options_factory is not None:
             self.iface.unregisterOptionsWidgetFactory(self.options_factory)
             self.options_factory = None
@@ -230,10 +238,6 @@ class OsmAndBridge:
                 return True
         return False
 
-    def _log_error(self, message: str) -> None:
-        """Log an error without stopping the import (the details are logged by the import function)."""
-        self.log(message=message, log_level=Qgis.Critical)
-
     def _push_error(self, message: str) -> None:
         """Clear the message bar, then log and show a critical message."""
         PlgLogger.clear_message_bar()
@@ -241,6 +245,13 @@ class OsmAndBridge:
 
     def run(self) -> None:
         """Launch import dialog and import OsmAnd data if found."""
+        if self.import_task is not None:
+            self.log(
+                message=self.tr("An OsmAnd import is already running: wait for its end, or cancel it."),
+                log_level=Qgis.Warning,
+                push=True,
+            )
+            return
         self.dlg_import = OsmAndBridgeImportDialog()
 
         # On Windows, comtypes may have just been installed: show message and stop
@@ -268,8 +279,7 @@ class OsmAndBridge:
             return
 
         # empty extent, updated when adding layers
-        self.extent = QgsRectangle()
-        self.extent.setMinimal()
+        self.extent = null_rectangle()
 
         # OsmAnd data are in WGS 84: use it as project CRS only for a new, empty project,
         # never change the CRS of a project the user already works in
@@ -282,85 +292,122 @@ class OsmAndBridge:
 
         # set or get the project filename and save it before continuing
         if self.project.fileName() == "":
-            qgis_project_filename = f"{self.dlg_import.QgsFW_dest_path.filePath()}/{now}_OsmAnd_bridge.qgz"
+            self.qgis_project_filename = f"{self.dlg_import.QgsFW_dest_path.filePath()}/{now}_OsmAnd_bridge.qgz"
         else:
-            qgis_project_filename = self.project.fileName()
-        self.project.write(qgis_project_filename)
+            self.qgis_project_filename = self.project.fileName()
+        self.project.write(self.qgis_project_filename)
 
         self.osmand_root_path = self.dlg_import.QgsFW_osmand_root_path.filePath()
         self.dest_path = self.dlg_import.QgsFW_dest_path.filePath()
-        self.dest_gpkg = f"{self.dlg_import.QgsFW_dest_path.filePath()}/{now}_OsmAnd_bridge.gpkg"
+        self.dest_gpkg = f"{self.dest_path}/{now}_OsmAnd_bridge.gpkg"
 
         # Create dest directory if not exists
-        os.makedirs(self.dlg_import.QgsFW_dest_path.filePath(), exist_ok=True)
+        os.makedirs(self.dest_path, exist_ok=True)
 
         # Work around to create GPKG file (with an empty table that will be removed)
         # see https://gis.stackexchange.com/a/417950
         schema = QgsFields()
-        schema.append(QgsField("bool_field", QVariant.Bool))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
-        if not os.path.exists(os.path.dirname(self.dest_gpkg)):
+        schema.append(new_field("bool_field", "bool"))
+        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
+        if not os.path.exists(self.dest_gpkg):
             self._push_error(
                 self.tr("Issue when trying to create destination geopackage file ({self.dest_gpkg})").format(self=self)
             )
             return
 
-        # AV notes
-        if self.dlg_import.cB_AVnotes.isChecked():
-            os.makedirs(f"{self.dlg_import.QgsFW_dest_path.filePath()}/avnotes", exist_ok=True)
-            import_avnotes(self, f"{self.osmand_root_path}/avnotes/")
+        # copy (from the phone) and write the files in the background: QGIS stays usable
+        self.import_task = OsmAndImportTask(
+            self.tr("OsmAnd bridge import"),
+            self._import_jobs(),
+            self.dest_gpkg,
+            self.dest_path,
+            self.project.transformContext(),
+            self.dlg_import.device_source,
+            self._import_finished,
+        )
+        task_id = QgsApplication.taskManager().addTask(self.import_task)
+        self._show_import_progress(task_id)
 
-        # files that could not be imported: the import goes on with the next files
-        failed = []
+    def _import_jobs(self) -> list:
+        """Files to import, from the choices made in the import dialog."""
+        root = self.osmand_root_path
+        device_source = self.dlg_import.device_source
+        jobs = []
         # GeoPackage layer name prefixes used by this import: two files must not share one
         used_prefixes = set()
 
+        if self.dlg_import.cB_AVnotes.isChecked():
+            jobs.append(ImportJob(JOB_AVNOTES, "avnotes", f"{root}/avnotes", from_device=device_source is not None))
+
         # favorites gpx files: one per favorites group (favorites.gpx, favorites-<group>.gpx...)
         if self.dlg_import.cB_favorites.isChecked():
-            for favorites_file in find_favorites_files(self.osmand_root_path):
-                file = f"favorites/{favorites_file.name}"
-                self.log(
-                    message=self.tr("Importing favorites ({file})").format(file=file), log_level=Qgis.Info, push=True
-                )
+            for favorites_file in find_favorites_files(root):
                 prefix = unique_name(favorites_file.stem, used_prefixes)
-                if not import_gpx_track_file(self, str(favorites_file), prefix, GPX_KIND_FAVORITES):
-                    self._log_error(
-                        self.tr("Something went wrong while importing favorites ({file})").format(file=file)
-                    )
-                    failed.append(file)
-        PlgLogger.clear_message_bar()
+                jobs.append(
+                    ImportJob(GPX_KIND_FAVORITES, f"favorites/{favorites_file.name}", str(favorites_file), prefix)
+                )
 
-        # itinerary gpx file
         if self.dlg_import.cB_itinerary.isChecked():
-            file = "itinerary.gpx"
-            self.log(message=self.tr("Importing itinerary ({file})").format(file=file), log_level=Qgis.Info, push=True)
             prefix = unique_name("itinerary", used_prefixes)
-            if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}", prefix, GPX_KIND_ITINERARY):
-                self._log_error(self.tr("Something went wrong while importing itinerary ({file})").format(file=file))
-                failed.append(file)
-        PlgLogger.clear_message_bar()
+            jobs.append(ImportJob(GPX_KIND_ITINERARY, "itinerary.gpx", f"{root}/itinerary.gpx", prefix))
 
         # selected gpx track files; the table shows their path relative to tracks/
-        selected_tracks = [item for item in self.dlg_import.tW_tracks.selectedItems() if item.column() == 0]
-        progress_message_bar = self.iface.messageBar().createMessage(self.tr("Importing track files..."))
+        for item in self.dlg_import.tW_tracks.selectedItems():
+            if item.column() != 0:
+                continue
+            relative_path = item.text()
+            prefix = unique_name(track_layer_prefix(relative_path), used_prefixes)
+            jobs.append(
+                ImportJob(
+                    GPX_KIND_TRACK,
+                    f"tracks/{relative_path}",
+                    f"{root}/tracks/{relative_path}",
+                    prefix,
+                    from_device=device_source is not None,
+                )
+            )
+        return jobs
+
+    def _show_import_progress(self, task_id: int) -> None:
+        """Progress bar and cancel button in the message bar, following the import task.
+
+        The progress comes from QgsTaskManager.progressChanged, emitted in the main
+        thread (QgsTask.progressChanged is emitted in the import thread).
+        """
+        message = self.iface.messageBar().createMessage(self.tr("Importing OsmAnd data..."))
         progress = QProgressBar()
-        progress.setMaximum(max(len(selected_tracks), 1))
+        progress.setMaximum(100)
         try:  # Qt6 — enums namespaced
             progress.setAlignment(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
         except AttributeError:  # Qt5
             progress.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
-        progress_message_bar.layout().addWidget(progress)
-        self.iface.messageBar().pushWidget(progress_message_bar, Qgis.Info)
+        message.layout().addWidget(progress)
+        cancel = QPushButton(self.tr("Cancel"))
+        cancel.clicked.connect(self.import_task.cancel)
+        message.layout().addWidget(cancel)
+        self.iface.messageBar().pushWidget(message, Qgis.Info)
 
-        for j, track_item in enumerate(selected_tracks, start=1):
-            gpx_file = f"{self.osmand_root_path}/tracks/{track_item.text()}"
-            prefix = unique_name(track_layer_prefix(track_item.text()), used_prefixes)
-            result = import_gpx_track_file(self, gpx_file, prefix, GPX_KIND_TRACK)
-            progress.setValue(j)
-            if not result:
-                self._log_error(self.tr("Something went wrong while importing {track}").format(track=track_item.text()))
-                failed.append(f"tracks/{track_item.text()}")
+        def follow(changed_task_id, value) -> None:
+            if changed_task_id == task_id:
+                progress.setValue(int(value))
+
+        self._progress_slot = follow
+        QgsApplication.taskManager().progressChanged.connect(follow)
+
+    def _import_finished(self, task) -> None:
+        """Main thread: add the imported layers to the project, then end the import."""
+        outcome = task.outcome
+        self.import_task = None
+        if self._progress_slot is not None:
+            try:
+                QgsApplication.taskManager().progressChanged.disconnect(self._progress_slot)
+            except (TypeError, RuntimeError):
+                pass
+            self._progress_slot = None
         PlgLogger.clear_message_bar()
+
+        warn_avnotes_without_location(outcome.avnotes_without_location)
+        add_imported_layers(self, outcome.layers)
 
         # map background, only if the project has no OSM tile layer yet
         try:
@@ -378,8 +425,8 @@ class OsmAndBridge:
             )
 
         # set map canvas extent
-        QApplication.instance().processEvents()
-        self.iface.mapCanvas().zoomToFeatureExtent(self.extent)
+        if not self.extent.isEmpty():
+            self.iface.mapCanvas().zoomToFeatureExtent(self.extent)
         self.iface.mapCanvas().refresh()
 
         # remove the temp_table created to generate the destination gpkg
@@ -392,11 +439,17 @@ class OsmAndBridge:
             pass
 
         # final message
-        PlgLogger.clear_message_bar()
-        if failed:
+        if outcome.cancelled:
+            self.log(
+                message=self.tr("Import cancelled: {count} layer(s) imported.").format(count=len(outcome.layers)),
+                log_level=Qgis.Warning,
+                push=True,
+                duration=0,
+            )
+        elif outcome.failed:
             self.log(
                 message=self.tr("{count} file(s) could not be imported, see the log for details: {files}").format(
-                    count=len(failed), files=", ".join(failed)
+                    count=len(outcome.failed), files=", ".join(outcome.failed)
                 ),
                 log_level=Qgis.Warning,
                 push=True,
@@ -410,9 +463,10 @@ class OsmAndBridge:
                 duration=0,
             )
 
-        # close dialog and save project
+        # close dialog (its temporary copy of the phone files is removed) and save project
         self.dlg_import.close()
+        self.dlg_import.release_device_files()
         try:
-            self.project.write(qgis_project_filename)
+            self.project.write(self.qgis_project_filename)
         except Exception:
             pass

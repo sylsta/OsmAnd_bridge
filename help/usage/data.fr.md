@@ -51,6 +51,9 @@ adresse des favoris, couleur et épaisseur des traces… Ces valeurs sont conser
 nom commence par `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), même quand
 elles n'apparaissent que loin dans le fichier.
 
+Les couleurs choisies dans OsmAnd (`osmand_color`) sont reprises par les symboles des traces, des favoris
+et des marqueurs ; les objets sans couleur gardent le style par défaut.
+
 ## Notes audio, vidéo et photo
 
 La case **Notes audiovisuelles** est disponible quand `avnotes/` contient des fichiers multimédias. Les

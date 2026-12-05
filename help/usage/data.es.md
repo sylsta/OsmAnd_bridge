@@ -50,6 +50,9 @@ dirección de los favoritos, color y grosor de las trazas… Estos valores se co
 empieza por `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), incluso cuando
 solo aparecen muy adentro del archivo.
 
+Los colores elegidos en OsmAnd (`osmand_color`) se aplican a los símbolos de las trazas, los favoritos y
+los marcadores; los elementos sin color conservan el estilo por defecto.
+
 ## Notas de audio, vídeo y foto
 
 La casilla **Notas audiovisuales** está disponible cuando `avnotes/` contiene archivos multimedia. Se

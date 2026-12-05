@@ -41,6 +41,8 @@
   grupo: uma segunda importação acrescenta as suas camadas aos mesmos grupos. Os nomes dos grupos seguem
   o idioma do QGIS.
 - O mapa fica centrado nos dados importados.
+- Os trilhos, os favoritos e os marcadores mantêm a cor escolhida no OsmAnd (ver [Dados
+  importados](data.md)).
 
 ## Notas de áudio, vídeo e fotografia
 

@@ -42,6 +42,8 @@
   autre groupe : un second import ajoute ses couches dans les mêmes groupes. Les noms des groupes
   suivent la langue de QGIS.
 - La carte est zoomée sur les données importées.
+- Les traces, favoris et marqueurs gardent la couleur choisie dans OsmAnd (voir [Données
+  importées](data.md)).
 
 ## Notes audio, vidéo et photo
 

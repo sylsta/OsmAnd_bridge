@@ -106,6 +106,26 @@
 <context>
     <name>OsmAndBridge</name>
     <message>
+        <source>An OsmAnd import is already running: wait for its end, or cancel it.</source>
+        <translation>OsmAnd 导入正在进行中：请等待其完成，或将其取消。</translation>
+    </message>
+    <message>
+        <source>OsmAnd bridge import</source>
+        <translation>OsmAnd bridge 导入</translation>
+    </message>
+    <message>
+        <source>Importing OsmAnd data...</source>
+        <translation>正在导入 OsmAnd 数据...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Import cancelled: {count} layer(s) imported.</source>
+        <translation>导入已取消：已导入 {count} 个图层。</translation>
+    </message>
+    <message>
         <source>&amp;OsmAnd bridge</source>
         <translation>&amp;OsmAnd bridge</translation>
     </message>
@@ -132,18 +152,6 @@
     <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>导入轨迹、收藏夹、行程和视听笔记</translation>
-    </message>
-    <message>
-        <source>Importing favorites ({file})</source>
-        <translation>正在导入收藏夹 ({file})</translation>
-    </message>
-    <message>
-        <source>Importing itinerary ({file})</source>
-        <translation>正在导入行程 ({file})</translation>
-    </message>
-    <message>
-        <source>Importing track files...</source>
-        <translation>正在导入轨迹文件...</translation>
     </message>
     <message>
         <source>Issue when trying to create destination geopackage file ({self.dest_gpkg})</source>
@@ -188,18 +196,6 @@
     <message>
         <source>Settings</source>
         <translation>设置</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing favorites ({file})</source>
-        <translation>导入收藏夹时出错 ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing itinerary ({file})</source>
-        <translation>导入行程时出错 ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing {track}</source>
-        <translation>导入 {track} 时出错</translation>
     </message>
     <message>
         <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>

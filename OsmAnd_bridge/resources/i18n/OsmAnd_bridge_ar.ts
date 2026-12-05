@@ -106,6 +106,26 @@
 <context>
     <name>OsmAndBridge</name>
     <message>
+        <source>An OsmAnd import is already running: wait for its end, or cancel it.</source>
+        <translation>يجري استيراد من OsmAnd بالفعل: انتظر انتهاءه أو ألغِه.</translation>
+    </message>
+    <message>
+        <source>OsmAnd bridge import</source>
+        <translation>استيراد OsmAnd bridge</translation>
+    </message>
+    <message>
+        <source>Importing OsmAnd data...</source>
+        <translation>جارٍ استيراد بيانات OsmAnd...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>إلغاء</translation>
+    </message>
+    <message>
+        <source>Import cancelled: {count} layer(s) imported.</source>
+        <translation>أُلغي الاستيراد: استُورِدت {count} طبقة.</translation>
+    </message>
+    <message>
         <source>&amp;OsmAnd bridge</source>
         <translation>&amp;OsmAnd bridge</translation>
     </message>
@@ -132,18 +152,6 @@
     <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>استيراد المضمارات والمفضلة وخطوط السير والملاحظات السمعية البصرية</translation>
-    </message>
-    <message>
-        <source>Importing favorites ({file})</source>
-        <translation>جاري استيراد المفضلة ({file})</translation>
-    </message>
-    <message>
-        <source>Importing itinerary ({file})</source>
-        <translation>جاري استيراد خط السير ({file})</translation>
-    </message>
-    <message>
-        <source>Importing track files...</source>
-        <translation>جاري استيراد ملفات المضمارات...</translation>
     </message>
     <message>
         <source>Issue when trying to create destination geopackage file ({self.dest_gpkg})</source>
@@ -188,18 +196,6 @@
     <message>
         <source>Settings</source>
         <translation>الإعدادات</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing favorites ({file})</source>
-        <translation>حدث خطأ أثناء استيراد المفضلة ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing itinerary ({file})</source>
-        <translation>حدث خطأ أثناء استيراد خط السير ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing {track}</source>
-        <translation>حدث خطأ أثناء استيراد {track}</translation>
     </message>
     <message>
         <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>

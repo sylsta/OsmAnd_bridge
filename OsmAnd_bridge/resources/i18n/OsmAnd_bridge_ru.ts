@@ -106,6 +106,26 @@
 <context>
     <name>OsmAndBridge</name>
     <message>
+        <source>An OsmAnd import is already running: wait for its end, or cancel it.</source>
+        <translation>Импорт OsmAnd уже выполняется: дождитесь его завершения или отмените его.</translation>
+    </message>
+    <message>
+        <source>OsmAnd bridge import</source>
+        <translation>Импорт OsmAnd bridge</translation>
+    </message>
+    <message>
+        <source>Importing OsmAnd data...</source>
+        <translation>Импорт данных OsmAnd...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Отмена</translation>
+    </message>
+    <message>
+        <source>Import cancelled: {count} layer(s) imported.</source>
+        <translation>Импорт отменён: импортировано слоёв: {count}.</translation>
+    </message>
+    <message>
         <source>&amp;OsmAnd bridge</source>
         <translation>&amp;OsmAnd bridge</translation>
     </message>
@@ -132,18 +152,6 @@
     <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>Импорт треков, избранного, маршрутов и AV-заметок</translation>
-    </message>
-    <message>
-        <source>Importing favorites ({file})</source>
-        <translation>Импорт избранного ({file})</translation>
-    </message>
-    <message>
-        <source>Importing itinerary ({file})</source>
-        <translation>Импорт маршрута ({file})</translation>
-    </message>
-    <message>
-        <source>Importing track files...</source>
-        <translation>Импорт файлов треков...</translation>
     </message>
     <message>
         <source>Issue when trying to create destination geopackage file ({self.dest_gpkg})</source>
@@ -188,18 +196,6 @@
     <message>
         <source>Settings</source>
         <translation>Настройки</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing favorites ({file})</source>
-        <translation>Ошибка при импорте избранного ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing itinerary ({file})</source>
-        <translation>Ошибка при импорте маршрута ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing {track}</source>
-        <translation>Ошибка при импорте {track}</translation>
     </message>
     <message>
         <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>

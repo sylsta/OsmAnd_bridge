@@ -35,6 +35,8 @@
 
 OsmAnd 会在 GPX 文件中保存自己的数据：轨迹点的速度，收藏夹的颜色、图标和地址，轨迹的颜色和宽度……这些值保存在名称以 `osmand_` 开头的字段中（`osmand_speed`、`osmand_color`、`osmand_icon`、`osmand_address`……），即使它们只出现在文件较靠后的位置。
 
+在 OsmAnd 中选择的颜色（`osmand_color`）会用于轨迹、收藏夹和地图标记的符号；没有颜色的要素保留默认样式。
+
 ## 音频、视频和照片笔记
 
 当 `avnotes/` 中有媒体文件时，**视听笔记** 复选框可用。会导入 OsmAnd 识别的文件类型：

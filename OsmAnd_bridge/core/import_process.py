@@ -28,27 +28,40 @@ import shutil
 import tempfile
 import traceback
 from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Callable, Iterable, List, Tuple
 
 import qgis
 from qgis.core import (
     Qgis,
     QgsAction,
+    QgsCoordinateReferenceSystem,
     QgsFeature,
-    QgsField,
+    QgsFields,
     QgsGeometry,
     QgsPointXY,
     QgsProject,
+    QgsProperty,
     QgsSvgMarkerSymbolLayer,
     QgsVectorFileWriter,
     QgsVectorLayer,
+    QgsWkbTypes,
 )
-from qgis.PyQt.QtCore import QCoreApplication, QVariant
+from qgis.PyQt.QtCore import QCoreApplication
 
 from ..__about__ import DIR_PLUGIN_ROOT
 from ..toolbelt.log_handler import PlgLogger
+from ..toolbelt.qgis_compat import (
+    create_or_overwrite_layer,
+    new_field,
+    symbol_layer_property,
+    write_vector_layer,
+    writer_no_error,
+)
 from .avnotes import media_type_from_file_name, parse_avnote_file_name
 from .favorites import is_favorites_file_name
 from .gpx_extensions import add_ogr_namespace
+from .osmand_style import COLOR_FIELD, osmand_color_expression
 
 # Strings are translated with an explicit "OsmAndBridge" context, the context of
 # OsmAndBridge.tr(): pylupdate5 puts self.tr() calls made outside of a class into
@@ -79,149 +92,57 @@ MAP_TIP_TEMPLATE = (
 )
 
 
-def import_avnotes(self: object, source_path: str) -> bool:
-    """Import OsmAnd audio, video and photo notes as point layers.
+GPX_KIND_TRACK = "track"
+GPX_KIND_FAVORITES = "favorites"
+GPX_KIND_ITINERARY = "itinerary"
 
-    The location of a note is read from its file name (see core.avnotes): media
-    files whose name holds no location are not imported, and are listed in the log.
+# styles applied when a layer is added to the project
+STYLE_GPX = "gpx"
+STYLE_AUDIO = "audio"
+STYLE_VIDEO = "video"
+STYLE_PICTURE = "picture"
 
-    :param self: OsmAndBridge instance
-    :param source_path: OsmAnd avnotes folder
-    :return: True
-    """
-    avnotes_dir = f"{self.dlg_import.QgsFW_osmand_root_path.filePath()}/avnotes"
-    file_to_import = []  # [file path, AvNoteName]
-    no_location = []  # media files without location in their name
 
-    # First we check for AV files and make list of elt to import
-    for filename in sorted(os.listdir(avnotes_dir)) if os.path.isdir(avnotes_dir) else []:
-        file = os.path.join(avnotes_dir, filename)
-        if not os.path.isfile(file) or media_type_from_file_name(filename) is None:
-            continue
-        note = parse_avnote_file_name(filename)
-        if note is None or note.location is None:
-            no_location.append(filename)
-            continue
-        file_to_import.append([file, note])
+def QT_TRANSLATE_NOOP(context: str, text: str) -> str:  # noqa: N802 - name read by pylupdate
+    """Mark a string for translation (pylupdate finds it), translated later with _translate()."""
+    return text
 
-    if no_location:
-        PlgLogger.log(
-            message=QCoreApplication.translate(
-                "OsmAndBridge", "{count} AV note(s) without location in their file name, not imported: {files}"
-            ).format(count=len(no_location), files=", ".join(no_location)),
-            log_level=Qgis.Warning,
-            push=True,
-        )
 
-    # define new gpkg layers
-    attributes_list = [
-        QgsField("full_path", QVariant.String),
-        QgsField("relative_path", QVariant.String),
-        QgsField("filename", QVariant.String),
-        QgsField("type", QVariant.String),
-        QgsField("x", QVariant.Double),
-        QgsField("y", QVariant.Double),
-        QgsField("description", QVariant.String),
-        QgsField("date", QVariant.String),
-    ]
-    # audio
-    a_uri = f"{self.dest_gpkg}|layername=audio"
-    a_layer = QgsVectorLayer("Point", QCoreApplication.translate("OsmAndBridge", "Audio notes"), "memory")
-    a_pr = a_layer.dataProvider()
-    a_pr.addAttributes(attributes_list)
-    a_layer.updateFields()
+# GDAL GPX layers: (layer name, group name). Group and layer names are translated
+# when the layer is added to the project, in the main thread.
+GPX_LAYER_TYPES = (
+    ("waypoints", QT_TRANSLATE_NOOP("OsmAndBridge", "Waypoints")),
+    ("routes", QT_TRANSLATE_NOOP("OsmAndBridge", "Routes")),
+    ("tracks", QT_TRANSLATE_NOOP("OsmAndBridge", "Tracks")),
+    ("route_points", QT_TRANSLATE_NOOP("OsmAndBridge", "Route points")),
+    ("track_points", QT_TRANSLATE_NOOP("OsmAndBridge", "Track points")),
+)
 
-    # video
-    v_uri = f"{self.dest_gpkg}|layername=video"
-    v_layer = QgsVectorLayer("Point", QCoreApplication.translate("OsmAndBridge", "Video notes"), "memory")
-    v_pr = v_layer.dataProvider()
-    v_pr.addAttributes(attributes_list)
-    v_layer.updateFields()
 
-    # pictures
-    p_uri = f"{self.dest_gpkg}|layername=picture"
-    p_layer = QgsVectorLayer("Point", QCoreApplication.translate("OsmAndBridge", "Picture notes"), "memory")
-    p_pr = p_layer.dataProvider()
-    p_pr.addAttributes(attributes_list)
-    p_layer.updateFields()
+@dataclass
+class ImportedLayer:
+    """A layer written into the GeoPackage, to be added to the project."""
 
-    # NOTE: layers are NOT added to the project yet. We populate them in memory
-    # first, then add only those with actual features. This avoids a SIGSEGV
-    # crash that occurred when removeMapLayer() was called on layers that had
-    # never been added to the project (empty layers).
+    #: layer name in the GeoPackage
+    gpkg_layer: str
+    #: layer name in the project; translated when added if ``translate_name``
+    name: str
+    #: group name (English, translated when added) and former names of the group
+    group: str
+    legacy_groups: Tuple[str, ...] = ()
+    #: STYLE_GPX, STYLE_AUDIO, STYLE_VIDEO or STYLE_PICTURE
+    style: str = STYLE_GPX
+    translate_name: bool = False
 
-    for file, note in file_to_import:
-        filename = os.path.basename(file)
-        full_path = f"{self.dlg_import.QgsFW_dest_path.filePath()}/avnotes/{filename}"
-        rel_path = f"./avnotes/{filename}"
-        shutil.copy(file, full_path)
 
-        x, y = note.location  # longitude, latitude (WGS84)
-        date = note.date.strftime("%Y-%m-%d %H:%M:%S") if note.date else None
-
-        f = QgsFeature()
-        f.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
-        f.setAttributes([full_path, rel_path, filename, note.media_type, x, y, note.description or None, date])
-        if note.media_type == "audio":
-            pr = a_pr
-            layer = a_layer
-        elif note.media_type == "video":
-            pr = v_pr
-            layer = v_layer
-        elif note.media_type == "picture":
-            pr = p_pr
-            layer = p_layer
-        pr.addFeature(f)
-
-    # Export non-empty memory layers to gpkg, then add them to the project.
-    # Empty layers are simply deleted without ever touching the project,
-    # which avoids the SIGSEGV crash caused by removeMapLayer() on layers
-    # that were never registered with QgsProject.
-    for layer in [[v_layer, v_uri], [p_layer, p_uri], [a_layer, a_uri]]:
-        if layer[0].featureCount() > 0:
-            # Add to project only now, just before writing to gpkg
-            QgsProject.instance().addMapLayer(layer[0])
-            options = QgsVectorFileWriter.SaveVectorOptions()
-            options.layerName = layer[1].split("layername=")[1]  # quick and dirty to get gpkg layername
-            options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
-            context = QgsProject.instance().transformContext()
-            QgsVectorFileWriter.writeAsVectorFormatV2(layer[0], self.dest_gpkg, context, options)
-            new_sublayer = QgsVectorLayer(layer[1], layer[0].name(), "ogr")
-            QgsProject.instance().addMapLayer(new_sublayer)
-            new_sublayer.updateExtents(True)
-            self.extent.combineExtentWith(new_sublayer.extent())
-            move_to_group(new_sublayer, QCoreApplication.translate("OsmAndBridge", "Audiovisual notes"))
-            if options.layerName == "audio":
-                symbol = QgsSvgMarkerSymbolLayer(str(SVG_MARKERS_DIR / "Speaker_Icon.svg"))
-            elif options.layerName == "video":
-                symbol = QgsSvgMarkerSymbolLayer(str(SVG_MARKERS_DIR / "Video_Camera_-_The_Noun_Project.svg"))
-            elif options.layerName == "picture":
-                symbol = QgsSvgMarkerSymbolLayer(str(SVG_MARKERS_DIR / "Font_Awesome_5_solid_camera.svg"))
-                new_sublayer.setMapTipTemplate(MAP_TIP_TEMPLATE)
-            symbol.setSize(6)
-
-            new_sublayer.renderer().symbol().changeSymbolLayer(0, symbol)
-            new_sublayer.triggerRepaint()
-            self.iface.layerTreeView().refreshLayerSymbology(new_sublayer.id())
-
-            # add action to open linked document
-            action = QgsAction(
-                QgsAction.OpenUrl, QCoreApplication.translate("OsmAndBridge", "Open file"), '[% "full_path" %]'
-            )
-            my_scopes = {"Field", "Canvas", "Form", "Field", "Layer", "Feature"}
-            action.setActionScopes(my_scopes)
-            actionManager = new_sublayer.actions()
-            actionManager.addAction(action)
-            for scope in my_scopes:
-                actionManager.setDefaultAction(scope, action.id())
-
-            # Remove the temporary memory layer now that it has been written
-            # to the gpkg and replaced by new_sublayer. Only reached when
-            # featureCount() > 0, so layer[0] is guaranteed to be in the project.
-            QgsProject.instance().removeMapLayer(layer[0])
-        else:
-            # Empty layer: never added to the project, just delete the Python object.
-            del layer[0]
+def gpx_kind_from_file_name(filename: str) -> str:
+    """Guess what an OsmAnd GPX file holds from its name (favorites, itinerary or track)."""
+    path = pathlib.Path(filename)
+    if is_favorites_file_name(path.name):
+        return GPX_KIND_FAVORITES
+    if path.name.lower() == "itinerary.gpx":
+        return GPX_KIND_ITINERARY
+    return GPX_KIND_TRACK
 
 
 @contextmanager
@@ -240,44 +161,37 @@ def gdal_config_option(key: str, value: str):
         gdal.SetConfigOption(key, previous)
 
 
-GPX_KIND_TRACK = "track"
-GPX_KIND_FAVORITES = "favorites"
-GPX_KIND_ITINERARY = "itinerary"
+def _gpx_group(kind: str, type_group: str) -> Tuple[str, Tuple[str, ...]]:
+    """Group of a GPX layer: favorites and itinerary have their own group."""
+    if kind == GPX_KIND_FAVORITES:
+        # "favorites" is the string already translated in every .ts file: its
+        # translation is capitalised when the group is created (see _group_name);
+        # groups named "favorites" by older versions of the plugin are renamed.
+        return "Favorites", (QT_TRANSLATE_NOOP("OsmAndBridge", "favorites"),)
+    if kind == GPX_KIND_ITINERARY:
+        return QT_TRANSLATE_NOOP("OsmAndBridge", "Itinerary"), ()
+    return type_group, ()
 
 
-def gpx_kind_from_file_name(filename: str) -> str:
-    """Guess what an OsmAnd GPX file holds from its name (favorites, itinerary or track)."""
-    path = pathlib.Path(filename)
-    if is_favorites_file_name(path.name):
-        return GPX_KIND_FAVORITES
-    if path.name.lower() == "itinerary.gpx":
-        return GPX_KIND_ITINERARY
-    return GPX_KIND_TRACK
+def write_gpx_layers(filename: str, prefix: str, kind: str, dest_gpkg: str, transform_context) -> List[ImportedLayer]:
+    """Copy the non-empty layers of a GPX file into the GeoPackage.
 
-
-def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None, kind: str = None) -> bool:
-    """
-    Iterate thru gpx file layers. if not empty, add layer to corresponding group.
+    Safe to call outside of the main thread: the project is not touched.
 
     OsmAnd stores its own data in GPX <extensions> elements (osmand:speed of track
     points, osmand:color, osmand:icon and osmand:address of favorites...). The GDAL
     GPX driver turns them into fields (e.g. "osmand_speed"), but only if it finds
     extensions at the start of the file: when the first ones come later, a copy of
-    the file is imported, with the xmlns:ogr attribute that makes GDAL read them
-    all (see gpx_extensions).
+    the file is read, with the xmlns:ogr attribute that makes GDAL read them all
+    (see gpx_extensions).
 
-    :param self: Class instance
-    :type self: QgsInterface
-    :param filename: full gpx file path
-    :type filename: str
-    :param layer_prefix: prefix of the GeoPackage layer names; defaults to the file name
-    :type layer_prefix: str
-    :param kind: GPX_KIND_TRACK, GPX_KIND_FAVORITES or GPX_KIND_ITINERARY, which decides
-        the layer group; guessed from the file name when not given. A track stored as
-        tracks/favorites.gpx must be imported with GPX_KIND_TRACK.
-    :type kind: str
-    :return: result of the operation
-    :rtype: bool
+    :param filename: GPX file
+    :param prefix: prefix of the GeoPackage layer names
+    :param kind: GPX_KIND_TRACK, GPX_KIND_FAVORITES or GPX_KIND_ITINERARY (layer group)
+    :param dest_gpkg: destination GeoPackage, which must exist
+    :param transform_context: QgsCoordinateTransformContext of the project
+    :return: the layers written, empty if the file holds nothing (or does not exist)
+    :raises Exception: when the file cannot be read or written
     """
     tmp_dir = None
     try:
@@ -285,19 +199,284 @@ def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None,
         if os.path.isfile(filename):
             content = add_ogr_namespace(pathlib.Path(filename).read_bytes())
             if content is not None:
-                # see gpx_extensions: GDAL reads the extensions of this copy, not of the original
                 tmp_dir = tempfile.mkdtemp(prefix="osmand_bridge_")
                 source = os.path.join(tmp_dir, os.path.basename(filename))
                 pathlib.Path(source).write_bytes(content)
+        layers = []
         # GPX_USE_EXTENSIONS still helps GDAL versions that read it when opening the file
         with gdal_config_option("GPX_USE_EXTENSIONS", "YES"):
-            return _import_gpx_layers(
-                self,
-                source,
-                layer_prefix or pathlib.Path(filename).stem,
-                kind or gpx_kind_from_file_name(filename),
-            )
+            for gpx_layer, type_group in GPX_LAYER_TYPES:
+                sublayer = QgsVectorLayer(f"{source}|layername={gpx_layer}", gpx_layer, "ogr")
+                if not sublayer.isValid() or sublayer.featureCount() <= 0:
+                    continue
+                options = QgsVectorFileWriter.SaveVectorOptions()
+                options.driverName = "GPKG"
+                options.layerName = f"{prefix}_{gpx_layer}"
+                options.actionOnExistingFile = create_or_overwrite_layer()
+                write_vector_layer(sublayer, dest_gpkg, transform_context, options)
+                del sublayer  # release the GPX file before the copy is removed
+                group, legacy = _gpx_group(kind, type_group)
+                layers.append(ImportedLayer(options.layerName, options.layerName, group, legacy))
+        return layers
+    finally:
+        if tmp_dir is not None:
+            # GDAL may still hold the copy open (Windows): leave it to the system then
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
+
+def select_avnotes(file_names: Iterable[str]) -> Tuple[list, List[str]]:
+    """Sort the AV note files to import from the others.
+
+    :param file_names: names of the files of avnotes/
+    :return: ([(file name, AvNoteName)], names of the media files without location)
+    """
+    to_import, no_location = [], []
+    for filename in sorted(file_names):
+        if media_type_from_file_name(filename) is None:
+            continue
+        note = parse_avnote_file_name(filename)
+        if note is None or note.location is None:
+            no_location.append(filename)
+        else:
+            to_import.append((filename, note))
+    return to_import, no_location
+
+
+AVNOTE_LAYERS = (
+    # (GeoPackage layer, media type, layer name, style)
+    ("audio", "audio", QT_TRANSLATE_NOOP("OsmAndBridge", "Audio notes"), STYLE_AUDIO),
+    ("video", "video", QT_TRANSLATE_NOOP("OsmAndBridge", "Video notes"), STYLE_VIDEO),
+    ("picture", "picture", QT_TRANSLATE_NOOP("OsmAndBridge", "Picture notes"), STYLE_PICTURE),
+)
+
+
+def _point_type():
+    try:
+        return Qgis.WkbType.Point
+    except AttributeError:  # QGIS < 3.30
+        return QgsWkbTypes.Point
+
+
+def write_avnotes(
+    notes: list, copy_file: Callable[[str, str], None], dest_dir: str, dest_gpkg: str, transform_context
+) -> List[ImportedLayer]:
+    """Copy the AV note files into ``dest_dir/avnotes/`` and write their point layers.
+
+    Safe to call outside of the main thread: the project is not touched.
+
+    :param notes: [(file name, AvNoteName)] as given by select_avnotes()
+    :param copy_file: copy_file(file name, destination path) copies a note file
+        (from a local folder or from the phone)
+    :param dest_dir: destination folder (the one of the GeoPackage)
+    :param dest_gpkg: destination GeoPackage, which must exist
+    :param transform_context: QgsCoordinateTransformContext of the project
+    :return: the layers written (audio, video, picture: only those with notes)
+    """
+    fields = QgsFields()
+    for name, field_type in (
+        ("full_path", "string"),
+        ("relative_path", "string"),
+        ("filename", "string"),
+        ("type", "string"),
+        ("x", "double"),
+        ("y", "double"),
+        ("description", "string"),
+        ("date", "string"),
+    ):
+        fields.append(new_field(name, field_type))
+
+    os.makedirs(os.path.join(dest_dir, "avnotes"), exist_ok=True)
+    features = {media_type: [] for _, media_type, _, _ in AVNOTE_LAYERS}
+    for filename, note in notes:
+        full_path = f"{dest_dir}/avnotes/{filename}"
+        copy_file(filename, full_path)
+        x, y = note.location  # longitude, latitude (WGS84)
+        date = note.date.strftime("%Y-%m-%d %H:%M:%S") if note.date else None
+        feature = QgsFeature(fields)
+        feature.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
+        feature.setAttributes(
+            [full_path, f"./avnotes/{filename}", filename, note.media_type, x, y, note.description or None, date]
+        )
+        features[note.media_type].append(feature)
+
+    layers = []
+    for gpkg_layer, media_type, name, style in AVNOTE_LAYERS:
+        if not features[media_type]:
+            continue
+        options = QgsVectorFileWriter.SaveVectorOptions()
+        options.driverName = "GPKG"
+        options.layerName = gpkg_layer
+        options.actionOnExistingFile = create_or_overwrite_layer()
+        writer = QgsVectorFileWriter.create(
+            dest_gpkg,
+            fields,
+            _point_type(),
+            QgsCoordinateReferenceSystem("EPSG:4326"),
+            transform_context,
+            options,
+        )
+        try:
+            if writer.hasError() != writer_no_error():
+                raise RuntimeError(f"cannot write {gpkg_layer} into {dest_gpkg}: {writer.errorMessage()}")
+            for feature in features[media_type]:
+                writer.addFeature(feature)
+        finally:
+            del writer  # flush and close the layer
+        layers.append(
+            ImportedLayer(
+                gpkg_layer,
+                name,
+                QT_TRANSLATE_NOOP("OsmAndBridge", "Audiovisual notes"),
+                (),
+                style,
+                translate_name=True,
+            )
+        )
+    return layers
+
+
+# ---------------------------------------------------------------------------
+# Adding the imported layers to the project (main thread only)
+# ---------------------------------------------------------------------------
+
+
+def _translate(text: str) -> str:
+    return QCoreApplication.translate("OsmAndBridge", text)
+
+
+def _group_name(group: str) -> str:
+    """Translated group name (see _gpx_group for "Favorites")."""
+    if group == "Favorites":
+        name = _translate("favorites")
+        return name[:1].upper() + name[1:]
+    return _translate(group)
+
+
+def _is_line_layer(layer) -> bool:
+    """True for a line layer (Qgis.GeometryType since QGIS 3.30, QgsWkbTypes before)."""
+    line_types = {
+        getattr(getattr(Qgis, "GeometryType", None), "Line", None),
+        getattr(QgsWkbTypes, "LineGeometry", None),
+    }
+    line_types.discard(None)
+    return layer.geometryType() in line_types
+
+
+def apply_osmand_colors(layer) -> bool:
+    """Colour the features of a layer with their OsmAnd colour (osmand_color field).
+
+    Features without colour keep the colour of the default style.
+
+    :return: True if the style was changed
+    """
+    index = layer.fields().indexOf(COLOR_FIELD)
+    if index < 0 or not any(value not in (None, "") for value in layer.uniqueValues(index)):
+        return False
+    renderer = layer.renderer()
+    symbol = renderer.symbol() if renderer is not None and hasattr(renderer, "symbol") else None
+    if symbol is None:
+        return False
+    # lines: stroke colour; points and polygons: fill colour
+    is_line = _is_line_layer(layer)
+    color_property = symbol_layer_property("StrokeColor" if is_line else "FillColor")
+    for i in range(symbol.symbolLayerCount()):
+        symbol_layer = symbol.symbolLayer(i)
+        # color() is the line colour of a simple line, the fill colour of a simple marker
+        default_color = symbol_layer.color().name()
+        symbol_layer.setDataDefinedProperty(
+            color_property, QgsProperty.fromExpression(osmand_color_expression(default_color))
+        )
+    layer.triggerRepaint()
+    return True
+
+
+def _apply_avnote_style(layer, style: str) -> None:
+    markers = {
+        STYLE_AUDIO: "Speaker_Icon.svg",
+        STYLE_VIDEO: "Video_Camera_-_The_Noun_Project.svg",
+        STYLE_PICTURE: "Font_Awesome_5_solid_camera.svg",
+    }
+    symbol = QgsSvgMarkerSymbolLayer(str(SVG_MARKERS_DIR / markers[style]))
+    symbol.setSize(6)
+    layer.renderer().symbol().changeSymbolLayer(0, symbol)
+    if style == STYLE_PICTURE:
+        layer.setMapTipTemplate(MAP_TIP_TEMPLATE)
+
+    # action to open the note file
+    action = QgsAction(QgsAction.OpenUrl, QCoreApplication.translate("OsmAndBridge", "Open file"), '[% "full_path" %]')
+    scopes = {"Field", "Canvas", "Form", "Layer", "Feature"}
+    action.setActionScopes(scopes)
+    action_manager = layer.actions()
+    action_manager.addAction(action)
+    for scope in scopes:
+        action_manager.setDefaultAction(scope, action.id())
+
+
+def add_imported_layers(self: object, layers: List[ImportedLayer]) -> list:
+    """Add layers written into the GeoPackage to the project, in their group, styled.
+
+    Must run in the main thread.
+
+    :param self: object with dest_gpkg and extent (QgsRectangle, enlarged), and
+        optionally iface
+    :param layers: layers written by write_gpx_layers() or write_avnotes()
+    :return: the QgsVectorLayer added
+    """
+    project = QgsProject.instance()
+    added = []
+    for imported in layers:
+        name = _translate(imported.name) if imported.translate_name else imported.name
+        layer = QgsVectorLayer(f"{self.dest_gpkg}|layername={imported.gpkg_layer}", name, "ogr")
+        if not layer.isValid():
+            PlgLogger.log(message=f"{self.dest_gpkg}: cannot open {imported.gpkg_layer}", log_level=Qgis.Critical)
+            continue
+        if imported.style == STYLE_GPX:
+            apply_osmand_colors(layer)
+        else:
+            _apply_avnote_style(layer, imported.style)
+
+        project.addMapLayer(layer, False)
+        group = get_or_create_group(
+            _group_name(imported.group), legacy_names=tuple(_translate(g) for g in imported.legacy_groups)
+        )
+        node = group.insertLayer(0, layer)
+        node.setExpanded(False)
+
+        layer.updateExtents(True)
+        self.extent.combineExtentWith(layer.extent())
+        iface = getattr(self, "iface", None)
+        if iface is not None and imported.style != STYLE_GPX:
+            iface.layerTreeView().refreshLayerSymbology(layer.id())
+        added.append(layer)
+    return added
+
+
+# ---------------------------------------------------------------------------
+# One-step imports (write, then add to the project), in the main thread
+# ---------------------------------------------------------------------------
+
+
+def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None, kind: str = None) -> bool:
+    """Import a GPX file: write its layers into the GeoPackage, then add them to the project.
+
+    :param self: object with dest_gpkg and extent (see add_imported_layers)
+    :param filename: full gpx file path
+    :param layer_prefix: prefix of the GeoPackage layer names; defaults to the file name
+    :param kind: GPX_KIND_TRACK, GPX_KIND_FAVORITES or GPX_KIND_ITINERARY, which decides
+        the layer group; guessed from the file name when not given. A track stored as
+        tracks/favorites.gpx must be imported with GPX_KIND_TRACK.
+    :return: False if the import failed (the cause is logged)
+    """
+    try:
+        layers = write_gpx_layers(
+            filename,
+            layer_prefix or pathlib.Path(filename).stem,
+            kind or gpx_kind_from_file_name(filename),
+            self.dest_gpkg,
+            QgsProject.instance().transformContext(),
+        )
+        add_imported_layers(self, layers)
+        return True
     except Exception as err:
         # keep the cause: the caller only shows "Something went wrong while importing ..."
         PlgLogger.log(
@@ -306,60 +485,41 @@ def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None,
         )
         return False
 
-    finally:
-        if tmp_dir is not None:
-            # QGIS may still hold the copy open (Windows): leave it to the system then
-            shutil.rmtree(tmp_dir, ignore_errors=True)
+
+def warn_avnotes_without_location(no_location: List[str]) -> None:
+    """Tell the user which AV notes could not be located (main thread)."""
+    if no_location:
+        PlgLogger.log(
+            message=QCoreApplication.translate(
+                "OsmAndBridge", "{count} AV note(s) without location in their file name, not imported: {files}"
+            ).format(count=len(no_location), files=", ".join(no_location)),
+            log_level=Qgis.Warning,
+            push=True,
+        )
 
 
-def _import_gpx_layers(self: object, filename: str, prefix: str, kind: str) -> bool:
-    """Copy the non-empty layers of a GPX file into the GeoPackage and sort them into groups."""
-    # list of type of items that can be found in gpx files and their translations for group naming
-    names = [
-        ["waypoints", QCoreApplication.translate("OsmAndBridge", "Waypoints")],
-        ["routes", QCoreApplication.translate("OsmAndBridge", "Routes")],
-        ["tracks", QCoreApplication.translate("OsmAndBridge", "Tracks")],
-        ["route_points", QCoreApplication.translate("OsmAndBridge", "Route points")],
-        ["track_points", QCoreApplication.translate("OsmAndBridge", "Track points")],
-    ]
+def import_avnotes(self: object, source_path: str) -> bool:
+    """Import OsmAnd audio, video and photo notes of a local folder as point layers.
 
-    for name in names:
-        # prepare gpx layer
-        uri = f"{filename}|layername={name[0]}"
-        sublayer = QgsVectorLayer(uri, name[0], "ogr")
-        if sublayer.featureCount() > 0:
-            # load gpx layer
-            QgsProject.instance().addMapLayer(sublayer)
-            # set options to export it to gpkg
-            options = QgsVectorFileWriter.SaveVectorOptions()
-            options.layerName = f"{prefix}_{sublayer.name()}"
-            options.actionOnExistingFile = QgsVectorFileWriter.CreateOrOverwriteLayer
-            context = QgsProject.instance().transformContext()
-            # do export
-            QgsVectorFileWriter.writeAsVectorFormatV2(sublayer, self.dest_gpkg, context, options)
-            # remove source layer
-            QgsProject.instance().removeMapLayer(sublayer)
-            # load new gpkg layer
-            uri = f"{self.dest_gpkg}|layername={options.layerName}"
-            new_sublayer = QgsVectorLayer(uri, options.layerName, "ogr")
-            QgsProject.instance().addMapLayer(new_sublayer)
-            # update layer extent and final extent of the mapCanvas
-            new_sublayer.updateExtents(True)
-            self.extent.combineExtentWith(new_sublayer.extent())
+    The location of a note is read from its file name (see core.avnotes): media
+    files whose name holds no location are not imported, and are listed in the log.
 
-            # put into a group layer
-            if kind == GPX_KIND_FAVORITES:
-                # "favorites" is the string already translated in every .ts file:
-                # capitalise its translation rather than adding a new "Favorites"
-                # string, so that the group name stays translated (e.g. "Favoris").
-                old_name = QCoreApplication.translate("OsmAndBridge", "favorites")
-                group_name = old_name[:1].upper() + old_name[1:]
-                # groups named "favorites" by older versions of the plugin are renamed
-                move_to_group(new_sublayer, get_or_create_group(group_name, legacy_names=(old_name,)))
-            elif kind == GPX_KIND_ITINERARY:
-                move_to_group(new_sublayer, QCoreApplication.translate("OsmAndBridge", "Itinerary"))
-            else:
-                move_to_group(new_sublayer, name[1])
+    :param self: OsmAndBridge instance (dest_gpkg, extent, dlg_import)
+    :param source_path: OsmAnd avnotes folder
+    :return: True
+    """
+    avnotes_dir = source_path if os.path.isdir(source_path) else ""
+    names = [n for n in os.listdir(avnotes_dir) if os.path.isfile(os.path.join(avnotes_dir, n))] if avnotes_dir else []
+    notes, no_location = select_avnotes(names)
+    warn_avnotes_without_location(no_location)
+    layers = write_avnotes(
+        notes,
+        lambda name, destination: shutil.copy(os.path.join(avnotes_dir, name), destination),
+        self.dlg_import.QgsFW_dest_path.filePath(),
+        self.dest_gpkg,
+        QgsProject.instance().transformContext(),
+    )
+    add_imported_layers(self, layers)
     return True
 
 

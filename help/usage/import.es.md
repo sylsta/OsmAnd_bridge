@@ -50,20 +50,26 @@ carpeta que desea importar, o cancele.
 
 ### Copia
 
-En Linux y Windows, el complemento copia `avnotes/`, `tracks/`, `favorites/` e `itinerary.gpx`
-del teléfono a una carpeta temporal y rellena la ventana como para una carpeta local. En macOS, el
-teléfono montado por MacDroid se lee directamente.
+En Linux y Windows, el complemento copia `favorites/` e `itinerary.gpx` del teléfono a una carpeta
+temporal, y solo lista `tracks/` y `avnotes/`: la ventana muestra las trazas del teléfono, y solo las
+trazas seleccionadas y las notas audiovisuales localizadas se copian, al lanzar la importación. El tamaño
+y la fecha de una traza quedan vacíos cuando el teléfono no los proporciona. En macOS, el teléfono montado
+por MacDroid se lee directamente.
 
 !!! warning "Paciencia"
-    MTP es lento, sobre todo en Linux y con muchas fotos o vídeos: QGIS puede parecer bloqueado durante
-    la copia. Si la copia falla, copie la carpeta de OsmAnd en su ordenador con su gestor de archivos y
-    use **Directorio local**.
+    El MTP es lento, sobre todo en Linux: la búsqueda en el teléfono lleva tiempo, al igual que la copia
+    de muchas fotos o vídeos durante la importación. Si la copia falla, copie la carpeta de OsmAnd en el
+    ordenador con su gestor de archivos y use **Directorio local**.
 
 ## Lanzar la importación
 
 Seleccione las trazas que desea importar (botones *Seleccionar todo* y *Borrar selección* junto a la
 tabla; las columnas se pueden ordenar), marque los demás datos, elija la carpeta de destino y haga clic
 en **Aceptar**.
+
+La importación se ejecuta en segundo plano: QGIS sigue siendo utilizable. Una barra de progreso en la
+barra de mensajes, y la tarea en la barra de estado, muestran su avance. **Cancelar** la detiene tras el
+archivo en curso; las capas ya importadas se conservan. Solo se ejecuta una importación a la vez.
 
 Si un archivo no se puede importar, la importación continúa con los demás. Un mensaje final lista los
 archivos fallidos; el registro de QGIS (**Ver → Paneles → Mensajes de registro**, pestaña

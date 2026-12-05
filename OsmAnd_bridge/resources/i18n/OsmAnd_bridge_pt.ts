@@ -106,6 +106,26 @@
 <context>
     <name>OsmAndBridge</name>
     <message>
+        <source>An OsmAnd import is already running: wait for its end, or cancel it.</source>
+        <translation>Já está em curso uma importação do OsmAnd: aguarde o fim ou cancele-a.</translation>
+    </message>
+    <message>
+        <source>OsmAnd bridge import</source>
+        <translation>Importação OsmAnd bridge</translation>
+    </message>
+    <message>
+        <source>Importing OsmAnd data...</source>
+        <translation>A importar os dados do OsmAnd...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
+    </message>
+    <message>
+        <source>Import cancelled: {count} layer(s) imported.</source>
+        <translation>Importação cancelada: {count} camada(s) importada(s).</translation>
+    </message>
+    <message>
         <source>&amp;OsmAnd bridge</source>
         <translation>&amp;OsmAnd bridge</translation>
     </message>
@@ -132,18 +152,6 @@
     <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>Importar trilhos, favoritos, itinerário e notas AV</translation>
-    </message>
-    <message>
-        <source>Importing favorites ({file})</source>
-        <translation>A importar favoritos ({file})</translation>
-    </message>
-    <message>
-        <source>Importing itinerary ({file})</source>
-        <translation>A importar itinerário ({file})</translation>
-    </message>
-    <message>
-        <source>Importing track files...</source>
-        <translation>A importar ficheiros de trilho...</translation>
     </message>
     <message>
         <source>Issue when trying to create destination geopackage file ({self.dest_gpkg})</source>
@@ -188,18 +196,6 @@
     <message>
         <source>Settings</source>
         <translation>Definições</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing favorites ({file})</source>
-        <translation>Ocorreu um erro ao importar os favoritos ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing itinerary ({file})</source>
-        <translation>Ocorreu um erro ao importar o itinerário ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing {track}</source>
-        <translation>Ocorreu um erro ao importar {track}</translation>
     </message>
     <message>
         <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>

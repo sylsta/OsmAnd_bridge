@@ -14,12 +14,16 @@ Unreleased
 
 - Tracks outside `tracks/rec/` (planned routes, imported tracks, user folders) are listed in the tracks table; recorded tracks stay selected by default. Their layer names start with their folders (`Hiking_Pic_Saint-Loup_tracks`), and a name already used in the same import gets `_2`, `_3`…
 - OsmAnd data stored in the GPX `<extensions>` (speed, colour, icon, address…) are kept as `osmand_*` fields, even when they only appear late in the file: GDAL then reads a copy of the file with `xmlns:ogr` on its root element, since `GPX_USE_EXTENSIONS` alone creates the fields but leaves them empty
-- On Linux and Windows, the whole `tracks/` folder of the phone is copied, instead of `tracks/rec/` only
+- Tracks, favorites and map markers keep the colour chosen in OsmAnd (`osmand_color`), through a data-defined symbol colour
 
 ### Changed
 
 - Documentation rewritten and published on Read the Docs in 9 languages (English, Arabic, Chinese, French, Greek, Italian, Portuguese, Russian, Spanish), with a contributor guide; MkDocs pinned below 2
 - The favorites layer tree group is named `Favorites` (translated, e.g. `Favoris`) instead of `favorites`; a `favorites` group from an earlier import is renamed
+- The import runs in the background (QGIS task): QGIS stays usable, with a progress bar and a Cancel button; layers already imported are kept when cancelling
+- On a phone (Linux and Windows), `tracks/` and `avnotes/` are only listed when searching it: the selected tracks and the located AV notes are copied during the import (only `favorites/` and `itinerary.gpx` are copied at once)
+- Calls deprecated in QGIS (`writeAsVectorFormatV2`, `QgsRectangle.setMinimal`, `QVariant` field types…) replaced, with fallbacks for QGIS 3.22
+- Tests of the import window, of the background import (folder and simulated phone) and of the OsmAnd colours
 ### Removed
 
 -->

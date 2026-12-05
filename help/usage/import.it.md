@@ -50,20 +50,26 @@ Scegliete la cartella da importare, oppure annullate.
 
 ### Copia
 
-Su Linux e Windows, il plugin copia `avnotes/`, `tracks/`, `favorites/` e `itinerary.gpx` dal
-telefono in una cartella temporanea, poi riempie la finestra come per una cartella locale. Su macOS, il
-telefono montato da MacDroid viene letto direttamente.
+Su Linux e Windows, il plugin copia `favorites/` e `itinerary.gpx` dal telefono in una cartella
+temporanea, e si limita a elencare `tracks/` e `avnotes/`: la finestra mostra le tracce del telefono, e
+solo le tracce selezionate e le note audiovisive localizzate vengono copiate, al momento
+dell'importazione. La dimensione e la data di una traccia restano vuote quando il telefono non le
+fornisce. Su macOS, il telefono montato da MacDroid viene letto direttamente.
 
 !!! warning "Pazienza"
-    MTP è lento, soprattutto su Linux e con molte foto o video: QGIS può sembrare bloccato durante la
-    copia. Se la copia fallisce, copiate la cartella di OsmAnd sul computer con il gestore di file e
-    usate **Directory locale**.
+    L'MTP è lento, soprattutto su Linux: la ricerca sul telefono richiede tempo, così come la copia di
+    molte foto o video durante l'importazione. Se la copia non riesce, copiate la cartella di OsmAnd sul
+    computer con il gestore di file e usate **Directory locale**.
 
 ## Avviare l'importazione
 
 Selezionate le tracce da importare (pulsanti *Seleziona tutto* e *Cancella selezione* accanto alla
 tabella; le colonne si possono ordinare), spuntate gli altri dati, scegliete la cartella di destinazione
 e fate clic su **OK**.
+
+L'importazione si svolge in background: QGIS resta utilizzabile. Una barra di avanzamento nella barra dei
+messaggi, e l'attività nella barra di stato, ne mostrano l'avanzamento. **Annulla** la interrompe dopo il
+file in corso; i layer già importati vengono mantenuti. Si esegue una sola importazione alla volta.
 
 Se un file non può essere importato, l'importazione prosegue con gli altri. Un messaggio finale elenca i
 file non importati; il registro di QGIS (**Visualizza → Pannelli → Messaggi di log**, scheda

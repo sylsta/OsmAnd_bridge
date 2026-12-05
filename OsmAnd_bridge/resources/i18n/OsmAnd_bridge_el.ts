@@ -106,6 +106,26 @@
 <context>
     <name>OsmAndBridge</name>
     <message>
+        <source>An OsmAnd import is already running: wait for its end, or cancel it.</source>
+        <translation>Μια εισαγωγή OsmAnd βρίσκεται ήδη σε εξέλιξη: περιμένετε να ολοκληρωθεί ή ακυρώστε την.</translation>
+    </message>
+    <message>
+        <source>OsmAnd bridge import</source>
+        <translation>Εισαγωγή OsmAnd bridge</translation>
+    </message>
+    <message>
+        <source>Importing OsmAnd data...</source>
+        <translation>Εισαγωγή δεδομένων OsmAnd...</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>Ακύρωση</translation>
+    </message>
+    <message>
+        <source>Import cancelled: {count} layer(s) imported.</source>
+        <translation>Η εισαγωγή ακυρώθηκε: εισήχθησαν {count} επίπεδα.</translation>
+    </message>
+    <message>
         <source>&amp;OsmAnd bridge</source>
         <translation>&amp;OsmAnd bridge</translation>
     </message>
@@ -132,18 +152,6 @@
     <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>Εισαγωγή ιχνών, αγαπημένων, δρομολογίου και σημειώσεων AV</translation>
-    </message>
-    <message>
-        <source>Importing favorites ({file})</source>
-        <translation>Εισαγωγή αγαπημένων ({file})</translation>
-    </message>
-    <message>
-        <source>Importing itinerary ({file})</source>
-        <translation>Εισαγωγή δρομολογίου ({file})</translation>
-    </message>
-    <message>
-        <source>Importing track files...</source>
-        <translation>Εισαγωγή αρχείων ίχνους...</translation>
     </message>
     <message>
         <source>Issue when trying to create destination geopackage file ({self.dest_gpkg})</source>
@@ -188,18 +196,6 @@
     <message>
         <source>Settings</source>
         <translation>Ρυθμίσεις</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing favorites ({file})</source>
-        <translation>Παρουσιάστηκε σφάλμα κατά την εισαγωγή αγαπημένων ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing itinerary ({file})</source>
-        <translation>Παρουσιάστηκε σφάλμα κατά την εισαγωγή δρομολογίου ({file})</translation>
-    </message>
-    <message>
-        <source>Something went wrong while importing {track}</source>
-        <translation>Παρουσιάστηκε σφάλμα κατά την εισαγωγή {track}</translation>
     </message>
     <message>
         <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>

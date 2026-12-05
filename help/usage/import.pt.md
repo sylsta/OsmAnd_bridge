@@ -49,19 +49,25 @@ Escolha a pasta a importar, ou cancele.
 
 ### Cópia
 
-Em Linux e Windows, o plugin copia `avnotes/`, `tracks/`, `favorites/` e `itinerary.gpx` do
-telemóvel para uma pasta temporária e preenche a janela como para uma pasta local. Em macOS, o telemóvel
-montado pelo MacDroid é lido diretamente.
+Em Linux e Windows, o plugin copia `favorites/` e `itinerary.gpx` do telemóvel para uma pasta temporária,
+e limita-se a listar `tracks/` e `avnotes/`: a janela mostra os trilhos do telemóvel, e só os trilhos
+selecionados e as notas audiovisuais localizadas são copiados, no momento da importação. O tamanho e a
+data de um trilho ficam vazios quando o telemóvel não os fornece. Em macOS, o telemóvel montado pelo
+MacDroid é lido diretamente.
 
 !!! warning "Paciência"
-    O MTP é lento, sobretudo em Linux e com muitas fotografias ou vídeos: o QGIS pode parecer bloqueado
-    durante a cópia. Se a cópia falhar, copie a pasta do OsmAnd para o computador com o gestor de
-    ficheiros e use **Diretório local**.
+    O MTP é lento, sobretudo em Linux: a pesquisa no telemóvel demora, tal como a cópia de muitas
+    fotografias ou vídeos durante a importação. Se a cópia falhar, copie a pasta do OsmAnd para o
+    computador com o gestor de ficheiros e use **Diretório local**.
 
 ## Iniciar a importação
 
 Selecione os trilhos a importar (botões *Selecionar tudo* e *Limpar seleção* junto à tabela; as colunas
 podem ser ordenadas), assinale os outros dados, escolha a pasta de destino e clique em **OK**.
+
+A importação decorre em segundo plano: o QGIS continua utilizável. Uma barra de progresso na barra de
+mensagens, e a tarefa na barra de estado, mostram o seu avanço. **Cancelar** interrompe-a depois do
+ficheiro em curso; as camadas já importadas são mantidas. Só corre uma importação de cada vez.
 
 Se um ficheiro não puder ser importado, a importação continua com os outros. Uma mensagem final lista os
 ficheiros que falharam; o registo do QGIS (**Ver → Painéis → Mensagens de registo**, separador

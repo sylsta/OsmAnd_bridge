@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import time
 from pathlib import Path
@@ -204,6 +205,38 @@ def _kio_upload_recursive(src_local: Path, dst_kio: str) -> None:
             _kio_upload_recursive(child, f"{dst_kio}/{child.name}")
 
 
+def _kio_stat(kio_path: str) -> tuple[bool, int | None, float | None] | None:
+    """Return (is_dir, size, modification time) of a KIO MTP path with one ``kioclient5 stat``.
+
+    Args:
+        kio_path: KIO URI without trailing slash.
+
+    Returns:
+        The tuple, ``None`` values for what is unknown, or ``None`` on error.
+    """
+    result = subprocess.run(["kioclient5", "stat", kio_path], capture_output=True, text=True)
+    if result.returncode != 0:
+        return None
+    is_dir, size, mtime = False, None, None
+    for line in result.stdout.splitlines():
+        parts = line.split()
+        if not parts:
+            continue
+        if parts[0] == "FILE_TYPE" and len(parts) >= 2:
+            try:
+                is_dir = int(parts[-1], 8) == 0o040000
+            except ValueError:
+                pass
+        elif parts[0] == "SIZE" and len(parts) >= 2:
+            try:
+                size = int(parts[1])
+            except ValueError:
+                pass
+        elif parts[0] == "MODIFICATION_TIME":
+            mtime = _parse_qt_text_date(line[len("MODIFICATION_TIME") :].strip())
+    return is_dir, size, mtime
+
+
 # ---------------------------------------------------------------------------
 # gio helpers (gvfs without filesystem mount — GDaemonMount via D-Bus)
 # ---------------------------------------------------------------------------
@@ -270,6 +303,35 @@ def _gio_mtime(uri: str) -> float | None:
             except ValueError:
                 return None
     return None
+
+
+def _gio_stat(uri: str) -> tuple[bool, int | None, float | None] | None:
+    """Return (is_dir, size, modification time) of a gvfs URI with one ``gio info``.
+
+    Args:
+        uri: gvfs URI.
+
+    Returns:
+        The tuple, ``None`` values for what is unknown, or ``None`` on error.
+    """
+    result = subprocess.run(
+        ["gio", "info", "-a", "standard::type,standard::size,time::modified", uri], capture_output=True, text=True
+    )
+    if result.returncode != 0:
+        return None
+    is_dir, size, mtime = False, None, None
+    for line in result.stdout.splitlines():
+        key, _, value = line.strip().partition(": ")
+        try:
+            if key == "standard::type":
+                is_dir = int(value) == 2
+            elif key == "standard::size":
+                size = int(value)
+            elif key == "time::modified":
+                mtime = float(value)
+        except ValueError:
+            pass
+    return is_dir, size, mtime
 
 
 def _gio_copy_into(src_uri: str, dst_local: Path) -> None:
@@ -572,6 +634,17 @@ def _gvfs_mtp_mounts() -> list[Path]:
 
 
 # ---------------------------------------------------------------------------
+# Threads: nothing to set up (same API as mtp_access_windows)
+# ---------------------------------------------------------------------------
+def thread_init() -> None:
+    """Nothing to do: KIO and gvfs can be used from any thread."""
+
+
+def thread_done() -> None:
+    """Nothing to do: KIO and gvfs can be used from any thread."""
+
+
+# ---------------------------------------------------------------------------
 # Main client class
 # ---------------------------------------------------------------------------
 
@@ -712,6 +785,54 @@ class MTPClient:
             return os.stat(Path(device) / path).st_mtime
         except (OSError, subprocess.SubprocessError):
             return None
+
+    def _stat(self, device: str, path: str) -> tuple[bool, int | None, float | None] | None:
+        """Return (is_dir, size, modification time) of a path on the device, or None."""
+        try:
+            if self.backend == "kio":
+                return _kio_stat(f"mtp:/{device}/{path}")
+            if device.startswith("mtp://"):
+                return _gio_stat(device.rstrip("/") + "/" + path)
+            st = os.stat(Path(device) / path)
+            return stat.S_ISDIR(st.st_mode), st.st_size, st.st_mtime
+        except (OSError, subprocess.SubprocessError):
+            return None
+
+    def walk_files(self, device: str, path: str) -> list[tuple[str, int | None, float | None]]:
+        """List the files of a folder and of its sub-folders, without copying them.
+
+        Hidden files and folders (".something") are skipped.
+
+        Args:
+            device: Device identifier.
+            path:   Relative path of the folder on the device.
+
+        Returns:
+            ``(path relative to the folder, size, modification time)`` for each file;
+            size and time are ``None`` when unknown. ``[]`` if the folder does not exist.
+        """
+        files = []
+
+        def visit(relative: str) -> None:
+            folder = f"{path}/{relative}" if relative else path
+            for name in self.list_folder(device, folder):
+                if name.startswith("."):
+                    continue
+                child = f"{relative}/{name}" if relative else name
+                info = self._stat(device, f"{path}/{child}")
+                if info is None:
+                    continue
+                is_dir, size, mtime = info
+                if is_dir:
+                    visit(child)
+                else:
+                    files.append((child, size, mtime))
+
+        visit("")
+        return files
+
+    def close(self) -> None:
+        """Nothing to release: KIO and gvfs are reached through commands or the file system."""
 
     # ------------------------------------------------------------------
     # Copy: device → host

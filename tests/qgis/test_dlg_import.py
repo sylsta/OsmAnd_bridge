@@ -1,0 +1,126 @@
+#! python3  # noqa: E265
+
+"""Import window filled from the test data, from a local folder or from a phone. Needs QGIS.
+
+python -m pytest tests/qgis
+"""
+
+import shutil
+import tempfile
+import unittest
+from pathlib import Path
+
+from qgis.PyQt.QtWidgets import QDialogButtonBox
+from qgis.testing import start_app
+
+start_app()
+
+from OsmAnd_bridge.core.device_source import DeviceSource, tracks_from_listing  # noqa: E402
+from OsmAnd_bridge.gui.dlg_import import OsmAndBridgeImportDialog  # noqa: E402
+
+DIR_OSMAND_FILES = Path(__file__).parents[1] / "fixtures" / "osmand_files"
+
+
+def ok_enabled(dialog) -> bool:
+    try:  # Qt6
+        button = dialog.buttonBox.button(QDialogButtonBox.StandardButton.Ok)
+    except AttributeError:  # Qt5
+        button = dialog.buttonBox.button(QDialogButtonBox.Ok)
+    return button.isEnabled()
+
+
+class TestImportDialog(unittest.TestCase):
+    def setUp(self):
+        self.dialog = OsmAndBridgeImportDialog()
+        self.dialog.rBdir.setChecked(True)
+        self.dest = tempfile.TemporaryDirectory()
+
+    def tearDown(self):
+        self.dialog.release_device_files()
+        self.dialog.close()
+        self.dialog.deleteLater()
+        self.dest.cleanup()
+
+    def open_folder(self, path: str) -> None:
+        self.dialog.QgsFW_osmand_root_path.setFilePath(path)
+        self.dialog.osmand_root_path_changed()  # in case setFilePath() does not emit fileChanged
+
+    def table_rows(self) -> list:
+        table = self.dialog.tW_tracks
+        return [table.item(row, 0).text() for row in range(table.rowCount())]
+
+    def selected_rows(self) -> list:
+        table = self.dialog.tW_tracks
+        return sorted(table.item(index.row(), 0).text() for index in table.selectionModel().selectedRows())
+
+    def test_initial_state(self):
+        self.assertFalse(ok_enabled(self.dialog))
+        for check_box in (self.dialog.cB_favorites, self.dialog.cB_itinerary, self.dialog.cB_AVnotes):
+            self.assertFalse(check_box.isEnabled())
+
+    def test_local_folder(self):
+        self.open_folder(str(DIR_OSMAND_FILES))
+        self.assertEqual(len(self.table_rows()), 5)
+        self.assertIn("Hiking/Pic_Saint-Loup.gpx", self.table_rows())
+        # only the recorded tracks are selected
+        self.assertEqual(self.selected_rows(), sorted(r for r in self.table_rows() if r.startswith("rec/")))
+        for check_box in (self.dialog.cB_favorites, self.dialog.cB_itinerary, self.dialog.cB_AVnotes):
+            self.assertTrue(check_box.isEnabled() and check_box.isChecked(), check_box.objectName())
+
+        # OK needs a destination folder
+        self.assertFalse(ok_enabled(self.dialog))
+        self.dialog.QgsFW_dest_path.setFilePath(self.dest.name)
+        self.dialog.destination_changed()
+        self.assertTrue(ok_enabled(self.dialog))
+
+        # nothing selected or ticked: OK disabled again
+        self.dialog.clear_tracks_selection()
+        for check_box in (self.dialog.cB_favorites, self.dialog.cB_itinerary, self.dialog.cB_AVnotes):
+            check_box.setChecked(False)
+        self.assertFalse(ok_enabled(self.dialog))
+        self.dialog.select_all_tracks()
+        self.assertEqual(len(self.selected_rows()), 5)
+        self.assertTrue(ok_enabled(self.dialog))
+
+    def test_folder_without_data(self):
+        with tempfile.TemporaryDirectory() as empty:
+            self.open_folder(empty)
+        self.assertEqual(self.table_rows(), [])
+        for check_box in (self.dialog.cB_favorites, self.dialog.cB_itinerary, self.dialog.cB_AVnotes):
+            self.assertFalse(check_box.isEnabled())
+
+    def test_phone(self):
+        """On a phone, tracks and AV notes come from the listing: they are not copied."""
+        local_root = tempfile.mkdtemp()
+        shutil.copytree(DIR_OSMAND_FILES / "favorites", Path(local_root, "favorites"))
+        self.dialog.device_source = DeviceSource(
+            device="Phone",
+            root="Internal storage/Android/media/net.osmand.plus/files",
+            local_root=local_root,
+            tracks=tracks_from_listing(
+                [("rec/2026-12/2026-12-05_16-55_Sat.gpx", None, None), ("Bike/col.gpx", 2048, 1_764_950_100.0)]
+            ),
+            avnotes=["Photo_2026-12-05_16-55-00_xVygQgkE--.jpg", "notes.txt"],
+        )
+        self.open_folder(local_root)
+        self.assertIsNotNone(self.dialog.device_source)
+        self.assertEqual(sorted(self.table_rows()), ["Bike/col.gpx", "rec/2026-12/2026-12-05_16-55_Sat.gpx"])
+        self.assertEqual(self.selected_rows(), ["rec/2026-12/2026-12-05_16-55_Sat.gpx"])
+        # unknown size and date are left empty
+        table = self.dialog.tW_tracks
+        rows = {table.item(row, 0).text(): row for row in range(table.rowCount())}
+        self.assertEqual(table.item(rows["rec/2026-12/2026-12-05_16-55_Sat.gpx"], 1).text(), "")
+        self.assertEqual(table.item(rows["Bike/col.gpx"], 1).text(), "2 KB")
+        self.assertTrue(self.dialog.cB_AVnotes.isEnabled())
+        self.assertTrue(self.dialog.cB_favorites.isEnabled())
+        self.assertFalse(self.dialog.cB_itinerary.isEnabled())  # not copied in this test
+
+        # choosing another folder forgets the phone
+        self.open_folder(str(DIR_OSMAND_FILES))
+        self.assertIsNone(self.dialog.device_source)
+        self.assertEqual(len(self.table_rows()), 5)
+        shutil.rmtree(local_root, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -49,6 +49,9 @@ preferiti, colore e spessore delle tracce… Questi valori sono conservati in ca
 `osmand_` (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), anche quando compaiono solo
 molto avanti nel file.
 
+I colori scelti in OsmAnd (`osmand_color`) vengono usati dai simboli delle tracce, dei preferiti e dei
+marcatori; gli elementi senza colore mantengono lo stile predefinito.
+
 ## Note audio, video e foto
 
 La casella **Note audiovisive** è disponibile quando `avnotes/` contiene file multimediali. Sono

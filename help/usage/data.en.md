@@ -47,6 +47,9 @@ favorites, colour and width of tracks… These values are kept in fields whose n
 (`osmand_speed`, `osmand_color`, `osmand_icon`, `osmand_address`…), even when they only appear far into the
 file.
 
+The colours chosen in OsmAnd (`osmand_color`) are used by the symbols of the tracks, favorites and map
+markers; features without colour keep the default style.
+
 ## Audio, video and photo notes
 
 The **AV notes** box is available when `avnotes/` holds media files. The file types recognised by

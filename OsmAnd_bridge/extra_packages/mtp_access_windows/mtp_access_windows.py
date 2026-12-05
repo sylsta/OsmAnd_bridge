@@ -50,6 +50,7 @@ _FMTID_OBJECT = GUID("{EF6B490D-5CD8-437A-AFFC-DA8B60EE4A3C}")
 WPD_OBJECT_NAME_PID = 4
 WPD_OBJECT_CONTENT_TYPE_PID = 7
 WPD_OBJECT_DATE_MODIFIED_PID = 19
+WPD_OBJECT_SIZE_PID = 11
 WPD_CONTENT_TYPE_FOLDER = GUID("{27E2E392-A111-48E0-AB0C-E17705A05F85}")
 WPD_CONTENT_TYPE_FUNCTIONAL = GUID("{99ED0160-17FF-4C44-9D98-1D7A6F941921}")
 _FMTID_RESOURCE = GUID("{E81E79BE-34F0-41BF-B53F-F1A06AE87842}")
@@ -288,32 +289,57 @@ class _PROPVARIANT(ctypes.Structure):
     ]
 
 
-def _obj_modified(properties, oid: str):
-    """Return the modification time of object *oid* as a POSIX timestamp, or None."""
+VT_UI4 = 19
+VT_UI8 = 21
+
+
+def _obj_value(properties, oid: str, pid: int):
+    """Return (vt, first 8 bytes of the value) of property *pid* of object *oid*, or None."""
     values = None
     try:
         values = properties.GetValues(oid, None)
         addr = ctypes.cast(values, ctypes.c_void_p).value
         fn = _vtbl_fn(addr, 6, ctypes.c_long, ctypes.c_void_p, ctypes.POINTER(_PROPVARIANT))
-        pk = _pk(_FMTID_OBJECT, WPD_OBJECT_DATE_MODIFIED_PID)
+        pk = _pk(_FMTID_OBJECT, pid)
         pv = _PROPVARIANT()
         hr = fn(addr, ctypes.cast(ctypes.addressof(pk), ctypes.c_void_p), byref(pv))
         if hr != 0:
             return None
         try:
-            raw = bytes(pv.data[:8])
-            if pv.vt == VT_DATE:
-                ole_date = ctypes.c_double.from_buffer_copy(raw).value
-                return (ole_date - _OLE_DATE_UNIX_EPOCH) * 86400.0
-            if pv.vt == VT_FILETIME:
-                return int.from_bytes(raw, "little") / 1e7 - _FILETIME_UNIX_EPOCH
-            return None
+            return pv.vt, bytes(pv.data[:8])
         finally:
             ctypes.windll.ole32.PropVariantClear(byref(pv))
     except (COMError, OSError, ValueError):
         return None
     finally:
         del values  # release IPortableDeviceValues
+
+
+def _obj_modified(properties, oid: str):
+    """Return the modification time of object *oid* as a POSIX timestamp, or None."""
+    value = _obj_value(properties, oid, WPD_OBJECT_DATE_MODIFIED_PID)
+    if value is None:
+        return None
+    vt, raw = value
+    if vt == VT_DATE:
+        ole_date = ctypes.c_double.from_buffer_copy(raw).value
+        return (ole_date - _OLE_DATE_UNIX_EPOCH) * 86400.0
+    if vt == VT_FILETIME:
+        return int.from_bytes(raw, "little") / 1e7 - _FILETIME_UNIX_EPOCH
+    return None
+
+
+def _obj_size(properties, oid: str):
+    """Return the size of object *oid* in bytes (WPD_OBJECT_SIZE, VT_UI8), or None."""
+    value = _obj_value(properties, oid, WPD_OBJECT_SIZE_PID)
+    if value is None:
+        return None
+    vt, raw = value
+    if vt == VT_UI8:
+        return int.from_bytes(raw, "little")
+    if vt == VT_UI4:
+        return int.from_bytes(raw[:4], "little")
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -400,6 +426,31 @@ class _WPDDevice:
         finally:
             del properties
 
+    def walk_files(self, path: str) -> list:
+        """Return (relative path, size, modification time) of every file under *path*.
+
+        Hidden files and folders (".something") are skipped. Nothing is downloaded.
+        """
+        res = self._resolve(path)
+        if res is None or not res[1]:
+            return []
+        files = []
+        folders = [(res[0], "")]
+        while folders:
+            oid, relative = folders.pop()
+            children = [c for c in self._children(oid) if not c[1].startswith(".")]
+            properties = self._content.Properties()  # local — released below
+            try:
+                for child_oid, name, is_folder in children:
+                    child = f"{relative}/{name}" if relative else name
+                    if is_folder:
+                        folders.append((child_oid, child))
+                    else:
+                        files.append((child, _obj_size(properties, child_oid), _obj_modified(properties, child_oid)))
+            finally:
+                del properties
+        return sorted(files)
+
     # ------------------------------------------------------------------
     # Download
     # ------------------------------------------------------------------
@@ -439,6 +490,20 @@ class _WPDDevice:
                 self._copy_tree(child_oid, child_is_folder, dst_exact / child_name)
         else:
             self._download(oid, dst_exact)
+
+
+# ---------------------------------------------------------------------------
+# Threads: COM must be initialised in every thread that uses it. An MTPClient
+# must be created and used in the same thread (QgsTask: inside run()).
+# ---------------------------------------------------------------------------
+def thread_init() -> None:
+    """Initialise COM for the calling thread (not needed in the QGIS main thread)."""
+    comtypes.CoInitializeEx(comtypes.COINIT_APARTMENTTHREADED)
+
+
+def thread_done() -> None:
+    """Release COM for the calling thread, once its MTPClient is closed."""
+    comtypes.CoUninitialize()
 
 
 # ---------------------------------------------------------------------------
@@ -484,6 +549,17 @@ class MTPClient:
             return self._dev(device).get_modification_time(path)
         except (COMError, OSError, KeyError):
             return None
+
+    def walk_files(self, device: str, path: str) -> list:
+        """List the files under a folder of the device, without copying them (see _WPDDevice)."""
+        return self._dev(device).walk_files(path)
+
+    def close(self) -> None:
+        """Close the open device connections."""
+        for name, (dev_id, wpd) in list(self._registry.items()):
+            if wpd is not None:
+                wpd.close()
+                self._registry[name] = (dev_id, None)
 
     def copy_from_device(self, device: str, src_path: str, dst_local: str):
         self.copy_from_device_to_exact(device, src_path, str(Path(dst_local) / Path(src_path).name))

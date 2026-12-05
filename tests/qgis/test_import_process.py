@@ -20,14 +20,10 @@ from qgis.core import (
     QgsExpression,
     QgsExpressionContext,
     QgsFeature,
-    QgsField,
     QgsFields,
     QgsProject,
-    QgsRectangle,
     QgsVectorLayer,
-    QgsWkbTypes,
 )
-from qgis.PyQt.QtCore import QVariant
 from qgis.testing import start_app
 
 start_app()
@@ -40,6 +36,7 @@ from OsmAnd_bridge.core.import_process import (  # noqa: E402
     import_avnotes,
     import_gpx_track_file,
 )
+from OsmAnd_bridge.toolbelt.qgis_compat import new_field, no_geometry_type, null_rectangle  # noqa: E402
 
 DIR_OSMAND_FILES = Path(__file__).parents[1] / "fixtures" / "osmand_files"
 
@@ -49,8 +46,7 @@ class FakePlugin:
 
     def __init__(self, dest_gpkg: str):
         self.dest_gpkg = dest_gpkg
-        self.extent = QgsRectangle()
-        self.extent.setMinimal()
+        self.extent = null_rectangle()
 
     @staticmethod
     def tr(message: str) -> str:
@@ -62,8 +58,8 @@ class TestImportGpx(unittest.TestCase):
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.dest_gpkg = str(Path(self.tmp_dir.name) / "test_OsmAnd_bridge.gpkg")
         schema = QgsFields()
-        schema.append(QgsField("bool_field", QVariant.Bool))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
+        schema.append(new_field("bool_field", "bool"))
+        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
         self.plugin = FakePlugin(self.dest_gpkg)
 
     def tearDown(self):
@@ -167,8 +163,8 @@ class TestGroups(unittest.TestCase):
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.dest_gpkg = str(Path(self.tmp_dir.name) / "test_OsmAnd_bridge.gpkg")
         schema = QgsFields()
-        schema.append(QgsField("bool_field", QVariant.Bool))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
+        schema.append(new_field("bool_field", "bool"))
+        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
         self.plugin = FakePlugin(self.dest_gpkg)
         self.root = QgsProject.instance().layerTreeRoot()
 
@@ -221,8 +217,8 @@ class TestImportAvNotes(unittest.TestCase):
         (dest / "avnotes").mkdir()
         self.dest_gpkg = str(dest / "test_OsmAnd_bridge.gpkg")
         schema = QgsFields()
-        schema.append(QgsField("bool_field", QVariant.Bool))
-        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
+        schema.append(new_field("bool_field", "bool"))
+        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", no_geometry_type(), "", schema)
 
         self.plugin = FakePlugin(self.dest_gpkg)
         self.plugin.dlg_import = SimpleNamespace(
@@ -263,7 +259,7 @@ class TestPhotoMapTip(unittest.TestCase):
 
     def url(self, full_path: str) -> str:
         fields = QgsFields()
-        fields.append(QgsField("full_path", QVariant.String))
+        fields.append(new_field("full_path", "string"))
         feature = QgsFeature(fields)
         feature.setAttribute("full_path", full_path)
         context = QgsExpressionContext()

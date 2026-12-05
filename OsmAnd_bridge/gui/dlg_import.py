@@ -49,6 +49,7 @@ from qgis.PyQt.QtWidgets import (
 
 from ..__about__ import DIR_PLUGIN_ROOT
 from ..core.avnotes import media_type_from_file_name
+from ..core.device_source import DeviceSource, tracks_from_listing
 from ..core.favorites import find_favorites_files
 from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
 from ..core.tracks import find_tracks, human_readable_size, is_recorded_track
@@ -59,9 +60,13 @@ from ..toolbelt.preferences import PlgOptionsManager
 # Linux  : unified KIO/gvfs backend (mtp_access_kio_gvfs).
 # Windows: native WPD COM backend (mtp_access_windows) — no third-party MTP lib.
 MTPClient = None
+# prepare / release a thread for MTP access (COM on Windows), see core.device_source
+mtp_thread_init = mtp_thread_done = None
 if platform.system() == "Linux":
     try:
         from ..extra_packages.mtp_access_kio_gvfs.mtp_access_kio_gvfs import MTPClient
+        from ..extra_packages.mtp_access_kio_gvfs.mtp_access_kio_gvfs import thread_done as mtp_thread_done
+        from ..extra_packages.mtp_access_kio_gvfs.mtp_access_kio_gvfs import thread_init as mtp_thread_init
     except Exception as _mtp_import_error:
         MTPClient = None
         # Log the actual error: otherwise the device mode silently finds nothing
@@ -74,6 +79,8 @@ if platform.system() == "Linux":
 elif platform.system() == "Windows":
     try:
         from ..extra_packages.mtp_access_windows.mtp_access_windows import MTPClient
+        from ..extra_packages.mtp_access_windows.mtp_access_windows import thread_done as mtp_thread_done
+        from ..extra_packages.mtp_access_windows.mtp_access_windows import thread_init as mtp_thread_init
     except Exception as _mtp_import_error:
         MTPClient = None
         # Log the actual error so the cause is visible in the QGIS message log.
@@ -171,6 +178,10 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.scrollAreaWidgetContents.setMinimumSize(650, 634)
 
         self.plugin_name = "OsmAnd bridge"
+        #: OsmAnd folder found on a phone (MTP, Linux and Windows): tracks and AV notes are
+        #: listed, not copied; None for a local folder (or a phone mounted by MacDroid)
+        self.device_source = None
+        self._tmp_dir = None
 
         # Manage table view of tracks
         self.tW_tracks.setColumnCount(3)
@@ -478,14 +489,15 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
 
     def search_copy_osmand_file_from_device(self):
         """
-        Search OsmAnd files on the selected MTP device and copy them to a
-        temporary directory so the rest of the plugin can process them normally.
+        Search OsmAnd files on the selected MTP device. favorites/ and itinerary.gpx
+        are copied to a temporary directory; tracks/ and avnotes/ are only listed
+        (see core.device_source): the import task copies the selected files.
 
         The OsmAnd data folder is found by core.osmand_locator, the same way on
         every platform; only the way to list the device folders differs:
 
-        - Linux  : MTPClient (KIO/gvfs backend), files copied to a temporary directory.
-        - Windows: MTPClient (WPD COM backend), files copied to a temporary directory.
+        - Linux  : MTPClient (KIO/gvfs backend).
+        - Windows: MTPClient (WPD COM backend).
         - macOS  : MacDroid mounts the device as a real filesystem; no copy needed.
         """
         title = self.tr("Warning")
@@ -501,24 +513,16 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         except AttributeError:  # Qt5
             QGuiApplication.setOverrideCursor(Qt.WaitCursor)
 
-        # Sub-paths relative to the OsmAnd root that we want to retrieve.
-        # Each entry maps device relative path → local relative path under tmp_dir_name.
-        # They are identical here but kept separate for clarity.
-        items_list = ["/avnotes/", "/tracks/", "/favorites/", "/itinerary.gpx"]
-
         system = platform.system()
 
         if system != "Darwin":
-            # Create a temporary directory; sub-directories are created on demand
-            # by copy_from_device_to_exact, except tracks which needs its
-            # parent created first.
+            # Temporary directory receiving the files copied from the phone.
             # Store the TemporaryDirectory object in self so it is NOT
-            # garbage-collected before the copy completes.  Without this,
-            # Python immediately destroys the object (and the directory)
-            # because no reference is kept.
+            # garbage-collected before the import completes (the import task
+            # copies the selected tracks into it).
+            self.release_device_files()
             self._tmp_dir = tempfile.TemporaryDirectory()
             tmp_dir_name = self._tmp_dir.name
-            os.makedirs(tmp_dir_name + "/tracks", exist_ok=True)
 
         # ==============================================================
         # Linux (KIO/gvfs) and Windows (WPD COM) — MTP via MTPClient
@@ -577,24 +581,48 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             osmand_root_on_device = candidate.path
             QgsMessageLog.logMessage(f"{log_prefix}: using {osmand_root_on_device}", self.plugin_name, level=Qgis.Info)
 
-            # Copy each OsmAnd item to the exact local path expected by
-            # osmand_root_path_changed:
-            #   avnotes/      → tmp/avnotes/<files>
-            #   tracks/       → tmp/tracks/<sub-folders and gpx files>
-            #   favorites/    → tmp/favorites/<gpx files>
-            #   itinerary.gpx → tmp/itinerary.gpx
-            for item in items_list:
-                src_path = f"{osmand_root_on_device}{item}".rstrip("/")
-                dst_exact = (tmp_dir_name + item).rstrip("/")
+            # Copy now only the small files (favorites/ and itinerary.gpx). tracks/ and
+            # avnotes/ are only listed: the import task copies the selected files.
+            for item in ("favorites", "itinerary.gpx"):
+                src_path = f"{osmand_root_on_device}/{item}"
                 try:
-                    client.copy_from_device_to_exact(selected_device, src_path, dst_exact)
-                    QgsMessageLog.logMessage(
-                        f"{log_prefix}: copied {src_path} -> {dst_exact}", self.plugin_name, level=Qgis.Info
-                    )
+                    client.copy_from_device_to_exact(selected_device, src_path, os.path.join(tmp_dir_name, item))
+                    QgsMessageLog.logMessage(f"{log_prefix}: copied {src_path}", self.plugin_name, level=Qgis.Info)
                 except Exception as e:
                     QgsMessageLog.logMessage(
                         f"{log_prefix}: could not copy {src_path}: {e}", self.plugin_name, level=Qgis.Warning
                     )
+            try:
+                tracks = tracks_from_listing(client.walk_files(selected_device, f"{osmand_root_on_device}/tracks"))
+            except Exception as e:
+                tracks = []
+                QgsMessageLog.logMessage(
+                    f"{log_prefix}: could not list tracks: {e}", self.plugin_name, level=Qgis.Warning
+                )
+            try:
+                avnotes = client.list_folder(selected_device, f"{osmand_root_on_device}/avnotes")
+            except Exception as e:
+                avnotes = []
+                QgsMessageLog.logMessage(
+                    f"{log_prefix}: could not list avnotes: {e}", self.plugin_name, level=Qgis.Warning
+                )
+            QgsMessageLog.logMessage(
+                f"{log_prefix}: {len(tracks)} track(s), {len(avnotes)} file(s) in avnotes/ (not copied)",
+                self.plugin_name,
+                level=Qgis.Info,
+            )
+            if hasattr(client, "close"):
+                client.close()  # the import task opens the phone again, in its own thread
+            self.device_source = DeviceSource(
+                device=selected_device,
+                root=osmand_root_on_device,
+                local_root=tmp_dir_name,
+                tracks=tracks,
+                avnotes=avnotes,
+                client_factory=MTPClient,
+                thread_init=mtp_thread_init or (lambda: None),
+                thread_done=mtp_thread_done or (lambda: None),
+            )
 
         # ==============================================================
         # macOS — MacDroid mounts device as filesystem, no copy needed
@@ -755,9 +783,20 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.tW_tracks.clearContents()
         self.tW_tracks.setRowCount(0)
         self.QgsFW_osmand_root_path.setFilePath("")
+        self.release_device_files()
         for item in [self.cB_itinerary, self.cB_favorites, self.cB_AVnotes]:
             item.setEnabled(False)
             item.setChecked(False)
+
+    def release_device_files(self) -> None:
+        """Forget the phone listing and remove the temporary copy of its files."""
+        self.device_source = None
+        if self._tmp_dir is not None:
+            try:
+                self._tmp_dir.cleanup()
+            except OSError:  # a file may still be open (Windows): left to the system
+                pass
+            self._tmp_dir = None
 
     def is_macdroid_installed(self):
         return os.path.exists(self.APP_PATH)
@@ -823,13 +862,21 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             # Tracks table: every GPX of tracks/ and its sub-folders. Recorded tracks
             # (tracks/rec/, including monthly sub-folders) are selected by default; the others
             # (planned routes, imported tracks, user folders) are listed but not selected.
+            device = self.device_source
+            if device is not None and os.path.normpath(device.local_root) != os.path.normpath(
+                self.QgsFW_osmand_root_path.filePath()
+            ):
+                device = self.device_source = None  # another folder was chosen
             try:
-                if not os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/tracks/"):
+                if device is None and not os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/tracks/"):
                     QgsMessageLog.logMessage(
                         self.tr("No valid OsmAnd tracks path."), self.plugin_name, level=Qgis.Critical
                     )
                 else:
-                    tracks = find_tracks(self.QgsFW_osmand_root_path.filePath())
+                    # on a phone, tracks are listed but not copied yet
+                    tracks = (
+                        device.tracks if device is not None else find_tracks(self.QgsFW_osmand_root_path.filePath())
+                    )
                     if tracks:
                         self.fill_tracks_table(tracks)
                         self.tW_tracks.setEnabled(True)
@@ -877,20 +924,28 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
 
             # AV notes checkbox
             try:
-                if not os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/avnotes/"):
+                if device is not None:  # on a phone, AV notes are listed but not copied yet
+                    avnotes_names = device.avnotes
+                elif os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/avnotes/"):
+                    avnotes_names = os.listdir(f"{self.QgsFW_osmand_root_path.filePath()}/avnotes")
+                else:
+                    avnotes_names = None
+                if avnotes_names is None:
                     QgsMessageLog.logMessage(
                         self.tr("No valid OsmAnd avnotes path."), self.plugin_name, level=Qgis.Critical
                     )
                     self.cB_AVnotes.setEnabled(False)
                     self.cB_AVnotes.setChecked(False)
                 else:
-                    avnotes_dir = f"{self.QgsFW_osmand_root_path.filePath()}/avnotes"
-                    if any(media_type_from_file_name(name) for name in os.listdir(avnotes_dir)):
+                    if any(media_type_from_file_name(name) for name in avnotes_names):
                         self.cB_AVnotes.setEnabled(True)
                         self.cB_AVnotes.setChecked(True)
                         QgsMessageLog.logMessage(
                             self.tr("Found OsmAnd AV note(s) to import."), self.plugin_name, level=Qgis.Info
                         )
+                    else:
+                        self.cB_AVnotes.setEnabled(False)
+                        self.cB_AVnotes.setChecked(False)
             except Exception:
                 QgsMessageLog.logMessage(self.tr("No AV note file(s) to import."), self.plugin_name, level=Qgis.Warning)
 
@@ -912,8 +967,11 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             self.tW_tracks.setRowCount(row + 1)
             # the name is the path relative to tracks/, e.g. "rec/2026-12/2026-12-05_16-55_Sat.gpx"
             self.tW_tracks.setItem(row, 0, SortableTableItem(track.relative_path, track.relative_path.lower()))
-            self.tW_tracks.setItem(row, 1, SortableTableItem(human_readable_size(track.size), track.size))
-            self.tW_tracks.setItem(row, 2, SortableTableItem(track.modified_text, track.modified))
+            # size and date may be unknown for a track listed on a phone (-1 / 0)
+            size_text = human_readable_size(track.size) if track.size >= 0 else ""
+            self.tW_tracks.setItem(row, 1, SortableTableItem(size_text, track.size))
+            date_text = track.modified_text if track.modified else ""
+            self.tW_tracks.setItem(row, 2, SortableTableItem(date_text, track.modified))
         self.tW_tracks.setSortingEnabled(sorting)
 
     def enable_ok_button(self):

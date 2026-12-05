@@ -68,20 +68,26 @@ présélectionné. Choisissez le dossier à importer, ou annulez.
 
 ### Copie
 
-Sous Linux et Windows, l'extension copie `avnotes/`, `tracks/`, `favorites/` et `itinerary.gpx`
-depuis le téléphone vers un dossier temporaire, puis remplit la fenêtre comme pour un dossier local.
-Sous macOS, le téléphone monté par MacDroid est lu directement.
+Sous Linux et Windows, l'extension copie `favorites/` et `itinerary.gpx` du téléphone vers un dossier
+temporaire, et se contente de lister `tracks/` et `avnotes/` : la fenêtre affiche les traces du téléphone,
+et seules les traces sélectionnées et les notes AV localisées sont copiées, au moment de l'import. La
+taille et la date d'une trace restent vides quand le téléphone ne les donne pas. Sous macOS, le téléphone
+monté par MacDroid est lu directement.
 
 !!! warning "Patience"
-    Le MTP est lent, surtout sous Linux et avec beaucoup de photos ou de vidéos : QGIS peut sembler
-    figé pendant la copie. Si la copie échoue, copiez le dossier OsmAnd sur votre ordinateur avec votre
-    gestionnaire de fichiers et utilisez **un répertoire local**.
+    Le MTP est lent, surtout sous Linux : la recherche sur le téléphone prend du temps, tout comme la
+    copie de nombreuses photos ou vidéos pendant l'import. Si la copie échoue, copiez le dossier OsmAnd
+    sur votre ordinateur avec votre gestionnaire de fichiers et utilisez **un répertoire local**.
 
 ## Lancer l'import
 
 Sélectionnez les traces à importer (boutons *Sélectionner tout* et *Effacer la sélection* à côté du
 tableau ; les colonnes peuvent être triées), cochez les autres données, choisissez le dossier de
 destination et cliquez sur **OK**.
+
+L'import se déroule en arrière-plan : QGIS reste utilisable. Une barre de progression dans la barre de
+messages, et la tâche dans la barre d'état, montrent son avancement. **Annuler** l'arrête après le fichier
+en cours ; les couches déjà importées sont conservées. Un seul import à la fois.
 
 Si un fichier ne peut pas être importé, l'import continue avec les autres. Un message final liste les
 fichiers en échec ; le journal de QGIS (**Vue → Panneaux → Journal des messages**, onglet
