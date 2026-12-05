@@ -3,7 +3,7 @@
 /athenes/
 /.idea/*
 /__pycache__/*
-/*.db
+*.db
 /clean-ignore.py
 /settings.json
 /OsmAnd_bridge/settings.json
@@ -24,3 +24,4 @@ __pycache__/
 *.pyc
 /OsmAnd_bridge/*.zip
 *.patch
+
