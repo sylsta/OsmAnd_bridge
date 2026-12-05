@@ -25,6 +25,7 @@
 import os
 import pathlib
 import shutil
+import tempfile
 import traceback
 from contextlib import contextmanager
 
@@ -47,6 +48,7 @@ from ..__about__ import DIR_PLUGIN_ROOT
 from ..toolbelt.log_handler import PlgLogger
 from .avnotes import media_type_from_file_name, parse_avnote_file_name
 from .favorites import is_favorites_file_name
+from .gpx_extensions import add_ogr_namespace
 
 # Strings are translated with an explicit "OsmAndBridge" context, the context of
 # OsmAndBridge.tr(): pylupdate5 puts self.tr() calls made outside of a class into
@@ -259,9 +261,10 @@ def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None,
 
     OsmAnd stores its own data in GPX <extensions> elements (osmand:speed of track
     points, osmand:color, osmand:icon and osmand:address of favorites...). The GDAL
-    GPX driver turns them into fields (e.g. "osmand_speed"), but only for the
-    extensions found in the first records, unless GPX_USE_EXTENSIONS=YES makes it
-    read the whole file: this configuration option is set while reading.
+    GPX driver turns them into fields (e.g. "osmand_speed"), but only if it finds
+    extensions at the start of the file: when the first ones come later, a copy of
+    the file is imported, with the xmlns:ogr attribute that makes GDAL read them
+    all (see gpx_extensions).
 
     :param self: Class instance
     :type self: QgsInterface
@@ -276,11 +279,21 @@ def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None,
     :return: result of the operation
     :rtype: bool
     """
+    tmp_dir = None
     try:
+        source = filename
+        if os.path.isfile(filename):
+            content = add_ogr_namespace(pathlib.Path(filename).read_bytes())
+            if content is not None:
+                # see gpx_extensions: GDAL reads the extensions of this copy, not of the original
+                tmp_dir = tempfile.mkdtemp(prefix="osmand_bridge_")
+                source = os.path.join(tmp_dir, os.path.basename(filename))
+                pathlib.Path(source).write_bytes(content)
+        # GPX_USE_EXTENSIONS still helps GDAL versions that read it when opening the file
         with gdal_config_option("GPX_USE_EXTENSIONS", "YES"):
             return _import_gpx_layers(
                 self,
-                filename,
+                source,
                 layer_prefix or pathlib.Path(filename).stem,
                 kind or gpx_kind_from_file_name(filename),
             )
@@ -292,6 +305,11 @@ def import_gpx_track_file(self: object, filename: str, layer_prefix: str = None,
             log_level=Qgis.Critical,
         )
         return False
+
+    finally:
+        if tmp_dir is not None:
+            # QGIS may still hold the copy open (Windows): leave it to the system then
+            shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 def _import_gpx_layers(self: object, filename: str, prefix: str, kind: str) -> bool:

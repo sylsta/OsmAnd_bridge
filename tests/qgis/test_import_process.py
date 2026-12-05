@@ -111,7 +111,13 @@ class TestImportGpx(unittest.TestCase):
         self.assertTrue(layer.isValid())
         index = layer.fields().indexOf("osmand_speed")
         self.assertGreaterEqual(index, 0)
-        self.assertTrue(any(f[index] not in (None, "") for f in layer.getFeatures()))
+        values = [f[index] for f in layer.getFeatures() if f[index] not in (None, "")]
+        # every speed of the file is read, not only those after the start
+        self.assertEqual(len(values), gpx.read_bytes().count(b"<osmand:speed>"))
+        self.assertAlmostEqual(float(values[-1]), 3.5)
+
+        # the original file is left untouched (a modified copy is read)
+        self.assertNotIn(b"xmlns:ogr", gpx.read_bytes())
 
         favorites = DIR_OSMAND_FILES / "favorites" / "favorites.gpx"
         self.assertTrue(import_gpx_track_file(self.plugin, str(favorites)))

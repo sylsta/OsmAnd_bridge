@@ -13,7 +13,7 @@ Unreleased
 ### Added
 
 - Tracks outside `tracks/rec/` (planned routes, imported tracks, user folders) are listed in the tracks table; recorded tracks stay selected by default. Their layer names start with their folders (`Hiking_Pic_Saint-Loup_tracks`), and a name already used in the same import gets `_2`, `_3`…
-- OsmAnd data stored in the GPX `<extensions>` (speed, colour, icon, address…) are kept as `osmand_*` fields, even when they only appear late in the file (GDAL `GPX_USE_EXTENSIONS`)
+- OsmAnd data stored in the GPX `<extensions>` (speed, colour, icon, address…) are kept as `osmand_*` fields, even when they only appear late in the file: GDAL then reads a copy of the file with `xmlns:ogr` on its root element, since `GPX_USE_EXTENSIONS` alone creates the fields but leaves them empty
 - On Linux and Windows, the whole `tracks/` folder of the phone is copied, instead of `tracks/rec/` only
 
 ### Changed
