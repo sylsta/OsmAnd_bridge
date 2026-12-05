@@ -32,14 +32,7 @@
 
 === "Windows"
 
-    插件通过 Python 包 **comtypes** 使用 Windows Portable Devices API。
-
-    如果缺少 comtypes，插件会在打开导入窗口时提示安装。安装后请重启 QGIS。如果自动安装失败，请打开
-    **OSGeo4W Shell** 并运行：
-
-    ```
-    pip install comtypes
-    ```
+    插件通过随插件附带的 Python 包 **comtypes** 使用 Windows Portable Devices API：无需安装任何内容。如果 QGIS 的 Python 中已安装 comtypes，则使用该版本。
 
 === "macOS"
 

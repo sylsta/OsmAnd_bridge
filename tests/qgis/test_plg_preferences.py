@@ -34,6 +34,18 @@ class TestPlgPreferences(unittest.TestCase):
         PlgOptionsManager.reset()
         self.assertFalse(PlgOptionsManager.get_plg_settings().hide_unstable_warning_message)
 
+    def test_remove_obsolete_settings(self):
+        """The comtypes_* settings of former versions are removed from the profile."""
+        from qgis.core import QgsSettings
+
+        from OsmAnd_bridge.__about__ import __title__
+
+        settings = QgsSettings()
+        settings.setValue(f"{__title__}/comtypes_pip_ran", True)
+        PlgOptionsManager.remove_obsolete_settings()
+        self.assertFalse(QgsSettings().contains(f"{__title__}/comtypes_pip_ran"))
+        self.assertFalse(hasattr(PlgSettingsStructure(), "comtypes_pip_ran"))
+
     def test_bad_key(self):
         self.assertFalse(PlgOptionsManager.set_value_from_key("does_not_exist", True))
         self.assertIsNone(PlgOptionsManager.get_value_from_key("does_not_exist"))

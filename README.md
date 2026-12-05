@@ -18,9 +18,7 @@
 
   * Plugin's icon is taken from OsmAnd and licensed under Creative Commons Non-commercial No Derivative Works.  
 
-  * Under windows this plugin depends on the [COMTYPES](https://pypi.org/project/comtypes/) python package.
-Since it's not in the python standard library, it has to be installed. This may be done automatically with this plugin using piece of code taken from the [eqip ](https://plugins.qgis.org/plugins/eqip/#plugin-details) plugin for QGIS.
-https://github.com/automaps/eqip
+  * Under Windows, MTP access uses the [comtypes](https://pypi.org/project/comtypes/) Python package (MIT licence), shipped with the plugin in `OsmAnd_bridge/extra_packages/vendor/`: nothing to install.
 
   * Device connection under macOS needs macDroid to be be installed (even its free version).  
 https://www.macdroid.app/

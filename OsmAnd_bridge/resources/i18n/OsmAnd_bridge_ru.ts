@@ -182,10 +182,6 @@
         <translation>Открыть файл</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - restart required</source>
-        <translation>OsmAnd bridge - требуется перезапуск</translation>
-    </message>
-    <message>
         <source>Picture notes</source>
         <translation>Фотозаписи</translation>
     </message>
@@ -204,10 +200,6 @@
     <message>
         <source>Settings</source>
         <translation>Настройки</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>
-        <translation>Библиотека &lt;b&gt;comtypes&lt;/b&gt; установлена.&lt;br&gt;Пожалуйста, перезапустите QGIS для применения изменений.</translation>
     </message>
     <message>
         <source>This plugin uses experimental libraries to access devices (MTP protocol). 
@@ -246,6 +238,10 @@ In rare cases, it can cause Qgis to crash.</source>
 </context>
 <context>
     <name>OsmAndBridgeImportDialog</name>
+    <message>
+        <source>Access to the phone is not available: {error}</source>
+        <translation>Доступ к телефону недоступен: {error}</translation>
+    </message>
     <message>
         <source>, especially under GNU/Linux :(</source>
         <translation>, особенно в GNU/Linux :(</translation>
@@ -359,10 +355,6 @@ You can press left button to refresh devices list or to restart QGIS.</source>
         <translation>Неверный путь к файлу назначения.</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - installation</source>
-        <translation>OsmAnd bridge - установка</translation>
-    </message>
-    <message>
         <source>OsmAnd files could not be found on {device}. Try copying the files to your hard disk and importing them into QGIS from the local directory.</source>
         <translation>Файлы OsmAnd не найдены на {device}. Попробуйте скопировать файлы на жёсткий диск и импортировать их в QGIS из локальной папки.</translation>
     </message>
@@ -383,10 +375,6 @@ Choose the one to import from:</source>
     <message>
         <source>Size</source>
         <translation>Размер</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library required on Windows is not installed.&lt;br&gt;Its installation is about to start: one or more console windows may briefly appear - this is normal.</source>
-        <translation>Библиотека &lt;b&gt;comtypes&lt;/b&gt;, необходимая в Windows, не установлена.&lt;br&gt;Её установка вот-вот начнётся: могут кратко появиться одно или несколько окон консоли — это нормально.</translation>
     </message>
     <message>
         <source>This plugin needs MacDroid (even Free version) to access MTP Device. Please consider installing it.See &lt;a href='https://www.macdroid.app/fr/downloads/'&gt;https://www.macdroid.app/fr/downloads&lt;/a&gt;</source>

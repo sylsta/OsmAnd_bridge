@@ -57,8 +57,7 @@ QGIS：轨迹（记录、规划或导入的）、收藏夹、行程（地图标�
 
 - 作者：Sylvain Théry，CNRS，UMR 5281 ART-Dev。许可证：GNU GPL v3。
 - 插件图标来自 OsmAnd，采用知识共享"署名-非商业性使用-禁止演绎"许可协议。
-- 在 Windows 上，MTP 访问使用 [comtypes](https://pypi.org/project/comtypes/) 包，插件可以借助取自
-  [eqip](https://github.com/automaps/eqip) 插件的代码为您自动安装。
+- 在 Windows 上，MTP 访问使用随插件附带的 [comtypes](https://pypi.org/project/comtypes/) 包（MIT 许可证）。
 - 在 macOS 上，通过 [MacDroid](https://www.macdroid.app/) 访问手机。
 - AV 笔记的位置：OpenStreetMap 短链接，采用 [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink)
   算法。

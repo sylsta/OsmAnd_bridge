@@ -64,8 +64,8 @@ Se usar este plugin num trabalho científico, cite:
 - Autor: Sylvain Théry, CNRS, UMR 5281 ART-Dev. Licença: GNU GPL v3.
 - O ícone do plugin vem do OsmAnd e está sob a licença Creative Commons
   Atribuição-NãoComercial-SemDerivações.
-- Em Windows, o acesso MTP usa o pacote [comtypes](https://pypi.org/project/comtypes/), que o plugin
-  pode instalar por si com código retirado do plugin [eqip](https://github.com/automaps/eqip).
+- Em Windows, o acesso MTP usa o pacote [comtypes](https://pypi.org/project/comtypes/) (licença MIT),
+  incluído no plugin.
 - Em macOS, o acesso ao telemóvel passa pelo [MacDroid](https://www.macdroid.app/).
 - Localização das notas AV: ligações curtas do OpenStreetMap, segundo o algoritmo
   [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink).

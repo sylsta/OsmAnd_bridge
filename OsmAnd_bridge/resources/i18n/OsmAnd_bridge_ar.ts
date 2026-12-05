@@ -182,10 +182,6 @@
         <translation>فتح ملف</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - restart required</source>
-        <translation>OsmAnd bridge - إعادة التشغيل مطلوبة</translation>
-    </message>
-    <message>
         <source>Picture notes</source>
         <translation>ملاحظات صور</translation>
     </message>
@@ -204,10 +200,6 @@
     <message>
         <source>Settings</source>
         <translation>الإعدادات</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>
-        <translation>تم تثبيت مكتبة &lt;b&gt;comtypes&lt;/b&gt;.&lt;br&gt;يرجى إعادة تشغيل QGIS لتفعيل التغيير.</translation>
     </message>
     <message>
         <source>This plugin uses experimental libraries to access devices (MTP protocol). 
@@ -246,6 +238,10 @@ In rare cases, it can cause Qgis to crash.</source>
 </context>
 <context>
     <name>OsmAndBridgeImportDialog</name>
+    <message>
+        <source>Access to the phone is not available: {error}</source>
+        <translation>الوصول إلى الهاتف غير متاح: {error}</translation>
+    </message>
     <message>
         <source>, especially under GNU/Linux :(</source>
         <translation>، خاصةً في GNU/Linux :(</translation>
@@ -359,10 +355,6 @@ You can press left button to refresh devices list or to restart QGIS.</source>
         <translation>مسار ملف الوجهة غير صالح.</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - installation</source>
-        <translation>OsmAnd bridge - التثبيت</translation>
-    </message>
-    <message>
         <source>OsmAnd files could not be found on {device}. Try copying the files to your hard disk and importing them into QGIS from the local directory.</source>
         <translation>تعذّر العثور على ملفات OsmAnd في {device}. حاول نسخ الملفات إلى القرص الصلب واستيرادها في QGIS من المجلد المحلي.</translation>
     </message>
@@ -383,10 +375,6 @@ Choose the one to import from:</source>
     <message>
         <source>Size</source>
         <translation>الحجم</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library required on Windows is not installed.&lt;br&gt;Its installation is about to start: one or more console windows may briefly appear - this is normal.</source>
-        <translation>مكتبة &lt;b&gt;comtypes&lt;/b&gt; المطلوبة على Windows غير مثبتة.&lt;br&gt;ستبدأ عملية التثبيت الآن: قد تظهر نافذة أو أكثر من نوافذ وحدة التحكم بشكل مؤقت - هذا أمر طبيعي.</translation>
     </message>
     <message>
         <source>This plugin needs MacDroid (even Free version) to access MTP Device. Please consider installing it.See &lt;a href='https://www.macdroid.app/fr/downloads/'&gt;https://www.macdroid.app/fr/downloads&lt;/a&gt;</source>

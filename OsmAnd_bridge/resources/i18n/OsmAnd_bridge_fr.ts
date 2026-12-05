@@ -182,10 +182,6 @@
         <translation>Ouvrir le fichier</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - restart required</source>
-        <translation>OsmAnd bridge - redémarrage requis</translation>
-    </message>
-    <message>
         <source>Picture notes</source>
         <translation>Notes photo</translation>
     </message>
@@ -204,10 +200,6 @@
     <message>
         <source>Settings</source>
         <translation>Paramètres</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>
-        <translation>La bibliothèque &lt;b&gt;comtypes&lt;/b&gt; a été installée.&lt;br&gt;Veuillez redémarrer QGIS pour que la modification prenne effet.</translation>
     </message>
     <message>
         <source>This plugin uses experimental libraries to access devices (MTP protocol). 
@@ -246,6 +238,10 @@ Dans de rares cas, cela peut faire planter QGIS.</translation>
 </context>
 <context>
     <name>OsmAndBridgeImportDialog</name>
+    <message>
+        <source>Access to the phone is not available: {error}</source>
+        <translation>L'accès au téléphone n'est pas disponible : {error}</translation>
+    </message>
     <message>
         <source>, especially under GNU/Linux :(</source>
         <translation>, particulièrement sous GNU/Linux :(</translation>
@@ -359,10 +355,6 @@ Vous pouvez appuyer sur le bouton gauche pour rafraîchir la liste des appareils
         <translation>Le chemin du fichier de sortie n'est pas valide.</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - installation</source>
-        <translation>OsmAnd bridge - installation</translation>
-    </message>
-    <message>
         <source>OsmAnd files could not be found on {device}. Try copying the files to your hard disk and importing them into QGIS from the local directory.</source>
         <translation>Les fichiers OsmAnd ne peuvent pas être trouvés sur {device}. Essayez de les copier sur votre disque dur et de les importer dans QGIS depuis le répertoire local.</translation>
     </message>
@@ -383,10 +375,6 @@ Choisissez celui à importer :</translation>
     <message>
         <source>Size</source>
         <translation>Taille</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library required on Windows is not installed.&lt;br&gt;Its installation is about to start: one or more console windows may briefly appear - this is normal.</source>
-        <translation>La bibliothèque &lt;b&gt;comtypes&lt;/b&gt; requise sous Windows n'est pas installée.&lt;br&gt;Son installation va démarrer : une ou plusieurs fenêtres de console peuvent apparaître brièvement - c'est normal.</translation>
     </message>
     <message>
         <source>This plugin needs MacDroid (even Free version) to access MTP Device. Please consider installing it.See &lt;a href='https://www.macdroid.app/fr/downloads/'&gt;https://www.macdroid.app/fr/downloads&lt;/a&gt;</source>

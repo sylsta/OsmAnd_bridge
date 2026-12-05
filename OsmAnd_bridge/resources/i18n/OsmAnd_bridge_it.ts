@@ -182,10 +182,6 @@
         <translation>Apri file</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - restart required</source>
-        <translation>OsmAnd bridge - riavvio richiesto</translation>
-    </message>
-    <message>
         <source>Picture notes</source>
         <translation>Note fotografiche</translation>
     </message>
@@ -204,10 +200,6 @@
     <message>
         <source>Settings</source>
         <translation>Impostazioni</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>
-        <translation>La libreria &lt;b&gt;comtypes&lt;/b&gt; è stata installata.&lt;br&gt;Si prega di riavviare QGIS per applicare la modifica.</translation>
     </message>
     <message>
         <source>This plugin uses experimental libraries to access devices (MTP protocol). 
@@ -246,6 +238,10 @@ In rari casi, potrebbe causare un arresto anomalo di QGIS.</translation>
 </context>
 <context>
     <name>OsmAndBridgeImportDialog</name>
+    <message>
+        <source>Access to the phone is not available: {error}</source>
+        <translation>L'accesso al telefono non è disponibile: {error}</translation>
+    </message>
     <message>
         <source>, especially under GNU/Linux :(</source>
         <translation>, specialmente su GNU/Linux :(</translation>
@@ -359,10 +355,6 @@ You can press left button to refresh devices list or to restart QGIS.</source>
         <translation>Percorso del file di destinazione non valido.</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - installation</source>
-        <translation>OsmAnd bridge - installazione</translation>
-    </message>
-    <message>
         <source>OsmAnd files could not be found on {device}. Try copying the files to your hard disk and importing them into QGIS from the local directory.</source>
         <translation>Impossibile trovare i file OsmAnd su {device}. Provare a copiare i file sul disco rigido e importarli in QGIS dalla directory locale.</translation>
     </message>
@@ -383,10 +375,6 @@ Scegli quella da cui importare:</translation>
     <message>
         <source>Size</source>
         <translation>Dimensione</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library required on Windows is not installed.&lt;br&gt;Its installation is about to start: one or more console windows may briefly appear - this is normal.</source>
-        <translation>La libreria &lt;b&gt;comtypes&lt;/b&gt; richiesta su Windows non è installata.&lt;br&gt;L'installazione sta per iniziare: potrebbero apparire brevemente una o più finestre della console - è normale.</translation>
     </message>
     <message>
         <source>This plugin needs MacDroid (even Free version) to access MTP Device. Please consider installing it.See &lt;a href='https://www.macdroid.app/fr/downloads/'&gt;https://www.macdroid.app/fr/downloads&lt;/a&gt;</source>

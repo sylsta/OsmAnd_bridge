@@ -19,12 +19,12 @@ OsmAnd_bridge/               the QGIS plugin itself (this folder is what ends up
 ├── __about__.py             metadata read from metadata.txt (title, version, URLs...)
 ├── metadata.txt
 ├── plugin_main.py           OsmAndBridge class: menus, toolbar, import workflow
-├── requirements.txt         runtime dependencies installed by the plugin (comtypes, Windows)
 ├── core/                    pure Python logic (OsmAnd folder search, file names, tracks, favorites)
 │                            and QGIS import functions
 ├── gui/                     import dialog, settings page in QGIS options
 ├── toolbelt/                logger, settings (QgsSettings), message boxes
-├── extra_packages/          MTP access (KIO/gvfs on Linux, WPD on Windows)
+├── extra_packages/          MTP access (KIO/gvfs on Linux, WPD on Windows); vendor/: comtypes,
+│                            shipped as published upstream (see vendor/README.md)
 └── resources/               icon, SVG markers, translations (i18n)
 tests/
 ├── unit/                    tests that do not need QGIS

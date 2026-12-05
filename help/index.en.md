@@ -62,8 +62,8 @@ If you use this plugin in scientific work, please cite:
 - Author: Sylvain Théry, CNRS, UMR 5281 ART-Dev. Licence: GNU GPL v3.
 - The plugin icon comes from OsmAnd and is licensed under Creative Commons
   Attribution-NonCommercial-NoDerivatives.
-- On Windows, MTP access uses the [comtypes](https://pypi.org/project/comtypes/) package, which the
-  plugin can install for you with code taken from the [eqip](https://github.com/automaps/eqip) plugin.
+- On Windows, MTP access uses the [comtypes](https://pypi.org/project/comtypes/) package (MIT licence),
+  shipped with the plugin.
 - On macOS, phone access goes through [MacDroid](https://www.macdroid.app/).
 - Location of the AV notes: OpenStreetMap short links, following the
   [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink) algorithm.

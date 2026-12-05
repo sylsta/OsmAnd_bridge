@@ -59,8 +59,8 @@ hide:
 
 - المؤلف: Sylvain Théry، المركز الوطني للبحث العلمي CNRS، UMR 5281 ART-Dev. الترخيص: GNU GPL v3.
 - أيقونة الإضافة مأخوذة من OsmAnd ومرخصة بموجب المشاع الإبداعي: نسب المصنف - غير تجاري - منع الاشتقاق.
-- على Windows، يستخدم الوصول عبر MTP حزمة [comtypes](https://pypi.org/project/comtypes/)، التي يمكن للإضافة
-  تثبيتها لك بشيفرة مأخوذة من إضافة [eqip](https://github.com/automaps/eqip).
+- على Windows، يستخدم الوصول عبر MTP حزمة [comtypes](https://pypi.org/project/comtypes/) (رخصة MIT)
+  المرفقة بالإضافة.
 - على macOS، يتم الوصول إلى الهاتف عبر [MacDroid](https://www.macdroid.app/).
 - مواقع الملاحظات السمعية البصرية: روابط OpenStreetMap المختصرة، وفق خوارزمية
   [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink).

@@ -14,7 +14,7 @@
 - 点击 **↻** 刷新列表。拔下再插上手机通常有效。
 - 在手机上关闭 USB 调试（ADB）。
 - Linux：检查桌面环境的 MTP 服务是否已安装（参见 [安装](install.md)）。
-- Windows：检查 comtypes 是否已安装，然后重启 QGIS。
+- Windows：检查手机是否出现在文件资源管理器中；QGIS 日志（*OsmAnd bridge* 标签页）会给出访问错误的原因。
 - macOS：检查 MacDroid 是否已安装并能识别手机。
 
 ## 在手机上找不到 OsmAnd 文件

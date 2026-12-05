@@ -16,6 +16,7 @@ Public API (same as mtp_access_kio_gvfs.MTPClient):
 """
 
 import ctypes
+import os
 from ctypes import byref, c_ulong, c_wchar_p
 from pathlib import Path
 
@@ -26,8 +27,10 @@ from comtypes import GUID, COMError
 # ---------------------------------------------------------------------------
 # Load WPD type library — comtypes generates interface wrappers automatically
 # ---------------------------------------------------------------------------
-_wpd = comtypes.client.GetModule(r"C:\Windows\System32\portabledeviceapi.dll")
-_wpd_types = comtypes.client.GetModule(r"C:\Windows\System32\portabledevicetypes.dll")
+# Windows is not always installed in C:\Windows: use %SystemRoot%
+_SYSTEM32 = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+_wpd = comtypes.client.GetModule(os.path.join(_SYSTEM32, "portabledeviceapi.dll"))
+_wpd_types = comtypes.client.GetModule(os.path.join(_SYSTEM32, "portabledevicetypes.dll"))
 
 IPortableDeviceManager = _wpd.IPortableDeviceManager
 IPortableDevice = _wpd.IPortableDevice

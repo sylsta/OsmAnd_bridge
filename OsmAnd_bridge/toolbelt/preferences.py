@@ -32,9 +32,10 @@ class PlgSettingsStructure:
     hide_unstable_warning_message: bool = False
     hide_duration_message: bool = False
 
-    # Windows only: comtypes installation state
-    comtypes_ok: bool = False
-    comtypes_pip_ran: bool = False
+
+#: settings of former versions, removed from the QGIS profile when the plugin loads
+#: (comtypes_*: state of the comtypes installation by pip, comtypes is now shipped)
+OBSOLETE_KEYS = ("comtypes_ok", "comtypes_pip_ran")
 
 
 class PlgOptionsManager:
@@ -128,3 +129,13 @@ class PlgOptionsManager:
     def reset(cls) -> None:
         """Restore default values for every setting."""
         cls.save_from_object(PlgSettingsStructure())
+
+    @staticmethod
+    def remove_obsolete_settings() -> None:
+        """Remove from the QGIS profile the settings that the plugin no longer uses."""
+        settings = QgsSettings()
+        settings.beginGroup(__title__)
+        for key in OBSOLETE_KEYS:
+            if settings.contains(key):
+                settings.remove(key)
+        settings.endGroup()

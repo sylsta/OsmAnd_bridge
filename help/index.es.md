@@ -63,9 +63,8 @@ Si utiliza este complemento en un trabajo científico, cite:
 - Autor: Sylvain Théry, CNRS, UMR 5281 ART-Dev. Licencia: GNU GPL v3.
 - El icono del complemento procede de OsmAnd y tiene licencia Creative Commons
   Atribución-NoComercial-SinDerivadas.
-- En Windows, el acceso MTP usa el paquete [comtypes](https://pypi.org/project/comtypes/), que el
-  complemento puede instalar por usted con código tomado del complemento
-  [eqip](https://github.com/automaps/eqip).
+- En Windows, el acceso MTP usa el paquete [comtypes](https://pypi.org/project/comtypes/) (licencia
+  MIT), incluido con el complemento.
 - En macOS, el acceso al teléfono pasa por [MacDroid](https://www.macdroid.app/).
 - Ubicación de las notas AV: enlaces cortos de OpenStreetMap, según el algoritmo
   [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink).

@@ -39,7 +39,7 @@ from qgis.core import (
 )
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator, QUrl
 from qgis.PyQt.QtGui import QDesktopServices, QGuiApplication, QIcon
-from qgis.PyQt.QtWidgets import QAction, QMessageBox, QProgressBar, QPushButton
+from qgis.PyQt.QtWidgets import QAction, QProgressBar, QPushButton
 
 # project
 from .__about__ import DIR_PLUGIN_ROOT, __icon_path__, __title__, __uri_documentation__, __version__
@@ -89,6 +89,7 @@ class OsmAndBridge:
         # print version number in console and log panel
         self.log(message=f"{__title__} {__version__} loaded", log_level=Qgis.Info)
 
+        PlgOptionsManager.remove_obsolete_settings()
         if PlgOptionsManager.get_value_from_key("debug_mode", default=False, exp_type=bool):
             self._start_remote_debugger()
 
@@ -251,23 +252,6 @@ class OsmAndBridge:
             )
             return
         self.dlg_import = OsmAndBridgeImportDialog()
-
-        # On Windows, comtypes may have just been installed: show message and stop
-        if self.dlg_import._needs_restart:
-            msg = QMessageBox()
-            msg.setWindowTitle(self.tr("OsmAnd bridge - restart required"))
-            msg.setText(
-                self.tr(
-                    "The <b>comtypes</b> library has been installed.<br>"
-                    "Please restart QGIS for the change to take effect."
-                )
-            )
-            try:  # Qt6
-                msg.setStandardButtons(QMessageBox.StandardButton.Ok)
-            except AttributeError:  # Qt5
-                msg.setStandardButtons(QMessageBox.Ok)
-            msg.exec()
-            return
 
         # show the dialog and run its event loop
         self.dlg_import.show()

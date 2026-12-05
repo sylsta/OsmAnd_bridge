@@ -64,9 +64,8 @@ hide:
 - Δημιουργός: Sylvain Théry, CNRS, UMR 5281 ART-Dev. Άδεια: GNU GPL v3.
 - Το εικονίδιο του πρόσθετου προέρχεται από το OsmAnd και διατίθεται με άδεια Creative Commons
   Αναφορά Δημιουργού - Μη Εμπορική Χρήση - Όχι Παράγωγα Έργα.
-- Στα Windows, η πρόσβαση MTP χρησιμοποιεί το πακέτο [comtypes](https://pypi.org/project/comtypes/),
-  το οποίο το πρόσθετο μπορεί να εγκαταστήσει για εσάς με κώδικα από το πρόσθετο
-  [eqip](https://github.com/automaps/eqip).
+- Στα Windows, η πρόσβαση MTP χρησιμοποιεί το πακέτο [comtypes](https://pypi.org/project/comtypes/)
+  (άδεια MIT), που περιλαμβάνεται στο πρόσθετο.
 - Στο macOS, η πρόσβαση στο τηλέφωνο γίνεται μέσω του [MacDroid](https://www.macdroid.app/).
 - Θέση των σημειώσεων AV: σύντομοι σύνδεσμοι OpenStreetMap, σύμφωνα με τον αλγόριθμο
   [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink).

@@ -182,10 +182,6 @@
         <translation>打开文件</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - restart required</source>
-        <translation>OsmAnd bridge - 需要重启</translation>
-    </message>
-    <message>
         <source>Picture notes</source>
         <translation>图片笔记</translation>
     </message>
@@ -204,10 +200,6 @@
     <message>
         <source>Settings</source>
         <translation>设置</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library has been installed.&lt;br&gt;Please restart QGIS for the change to take effect.</source>
-        <translation>&lt;b&gt;comtypes&lt;/b&gt; 库已安装。&lt;br&gt;请重启 QGIS 以使更改生效。</translation>
     </message>
     <message>
         <source>This plugin uses experimental libraries to access devices (MTP protocol). 
@@ -246,6 +238,10 @@ In rare cases, it can cause Qgis to crash.</source>
 </context>
 <context>
     <name>OsmAndBridgeImportDialog</name>
+    <message>
+        <source>Access to the phone is not available: {error}</source>
+        <translation>无法访问手机：{error}</translation>
+    </message>
     <message>
         <source>, especially under GNU/Linux :(</source>
         <translation>，尤其是在 GNU/Linux 下 :(</translation>
@@ -359,10 +355,6 @@ You can press left button to refresh devices list or to restart QGIS.</source>
         <translation>无效的目标文件路径。</translation>
     </message>
     <message>
-        <source>OsmAnd bridge - installation</source>
-        <translation>OsmAnd bridge - 安装</translation>
-    </message>
-    <message>
         <source>OsmAnd files could not be found on {device}. Try copying the files to your hard disk and importing them into QGIS from the local directory.</source>
         <translation>在 {device} 上找不到 OsmAnd 文件。请尝试将文件复制到硬盘并从本地目录导入 QGIS。</translation>
     </message>
@@ -383,10 +375,6 @@ Choose the one to import from:</source>
     <message>
         <source>Size</source>
         <translation>大小</translation>
-    </message>
-    <message>
-        <source>The &lt;b&gt;comtypes&lt;/b&gt; library required on Windows is not installed.&lt;br&gt;Its installation is about to start: one or more console windows may briefly appear - this is normal.</source>
-        <translation>Windows 所需的 &lt;b&gt;comtypes&lt;/b&gt; 库未安装。&lt;br&gt;安装即将开始：可能会短暂出现一个或多个控制台窗口，这是正常现象。</translation>
     </message>
     <message>
         <source>This plugin needs MacDroid (even Free version) to access MTP Device. Please consider installing it.See &lt;a href='https://www.macdroid.app/fr/downloads/'&gt;https://www.macdroid.app/fr/downloads&lt;/a&gt;</source>

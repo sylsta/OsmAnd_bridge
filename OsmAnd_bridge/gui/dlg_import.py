@@ -25,7 +25,6 @@
 import os
 import platform
 import subprocess
-import sys
 import tempfile
 
 from qgis.core import Qgis, QgsMessageLog
@@ -51,49 +50,11 @@ from ..__about__ import DIR_PLUGIN_ROOT
 from ..core.avnotes import media_type_from_file_name
 from ..core.device_source import DeviceSource, tracks_from_listing
 from ..core.favorites import find_favorites_files
+from ..core.mtp_backend import load_mtp_backend
 from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
 from ..core.tracks import find_tracks, human_readable_size, is_recorded_track
 from ..toolbelt.msgbox import msgbox_setting
 from ..toolbelt.preferences import PlgOptionsManager
-
-# Import MTP libraries depending on OS.
-# Linux  : unified KIO/gvfs backend (mtp_access_kio_gvfs).
-# Windows: native WPD COM backend (mtp_access_windows) — no third-party MTP lib.
-MTPClient = None
-# prepare / release a thread for MTP access (COM on Windows), see core.device_source
-mtp_thread_init = mtp_thread_done = None
-if platform.system() == "Linux":
-    try:
-        from ..extra_packages.mtp_access_kio_gvfs.mtp_access_kio_gvfs import MTPClient
-        from ..extra_packages.mtp_access_kio_gvfs.mtp_access_kio_gvfs import thread_done as mtp_thread_done
-        from ..extra_packages.mtp_access_kio_gvfs.mtp_access_kio_gvfs import thread_init as mtp_thread_init
-    except Exception as _mtp_import_error:
-        MTPClient = None
-        # Log the actual error: otherwise the device mode silently finds nothing
-        QgsMessageLog.logMessage(
-            f"OsmAnd bridge: mtp_access_kio_gvfs import failed — "
-            f"{type(_mtp_import_error).__name__}: {_mtp_import_error}",
-            "OsmAnd bridge",
-            level=Qgis.Warning,
-        )
-elif platform.system() == "Windows":
-    try:
-        from ..extra_packages.mtp_access_windows.mtp_access_windows import MTPClient
-        from ..extra_packages.mtp_access_windows.mtp_access_windows import thread_done as mtp_thread_done
-        from ..extra_packages.mtp_access_windows.mtp_access_windows import thread_init as mtp_thread_init
-    except Exception as _mtp_import_error:
-        MTPClient = None
-        # Log the actual error so the cause is visible in the QGIS message log.
-        # Common causes: comtypes not installed in QGIS's Python environment,
-        # wrong extra_packages path, or a missing Windows DLL.
-        try:
-            error_msg = (
-                f"OsmAnd bridge: mtp_access_windows import failed — "
-                f"{type(_mtp_import_error).__name__}: {_mtp_import_error}"
-            )
-            QgsMessageLog.logMessage(error_msg, "OsmAnd bridge", level=Qgis.Warning)
-        except Exception:
-            pass  # QgsMessageLog not yet available at module import time
 
 # Loads .ui
 try:  # Qt5 — resource_suffix does not exist in Qt6
@@ -273,111 +234,27 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             "left button to refresh devices list or to restart QGIS."
         )
 
-        # Windows: comtypes is required for MTP access.
-        # rBdevice is disabled by default; _handle_comtypes() enables it only if
-        # comtypes is confirmed available. _needs_restart is checked by run() in
-        # OsmAnd_bridge.py before showing the dialog.
-        self._needs_restart = False
-        if platform.system() == "Windows":
-            self.rBdevice.setEnabled(False)
-            self._handle_comtypes()
-
         # macOS: MacDroid app is required
         self.APP_NAME = "MacDroid"
         self.APP_PATH = f"/Applications/{self.APP_NAME}.app"
 
     # ------------------------------------------------------------------
-    # comtypes installation (Windows only)
+    # MTP access module (Linux, Windows)
     # ------------------------------------------------------------------
 
-    def _handle_comtypes(self):
-        """
-        Check comtypes availability on Windows. Sets self._needs_restart = True
-        if pip was run and a QGIS restart is required. Never calls reject() or quit().
-
-        States in the plugin settings (QgsSettings):
-          comtypes_ok      : True once comtypes imported successfully after a restart
-          comtypes_pip_ran : True once pip has actually run (not just confirmed)
-        """
-        from qgis.PyQt.QtGui import QCursor
-        from qgis.PyQt.QtWidgets import QApplication
-
-        # Step 1 — Always try importing comtypes first.
-        # This covers: already installed before plugin, and pip ran + QGIS restarted.
+    def _mtp_backend(self):
+        """Load the MTP access module of the system (see core.mtp_backend), or warn and return None."""
         try:
-            import comtypes  # noqa: F401
-
-            PlgOptionsManager.set_value_from_key("comtypes_ok", True)
-            PlgOptionsManager.set_value_from_key("comtypes_pip_ran", False)
-            self.rBdevice.setEnabled(True)
-            return
-        except ImportError:
-            pass
-
-        # Step 2 — pip already ran in a previous session but comtypes still not
-        # importable: QGIS has not been restarted yet.
-        if PlgOptionsManager.get_value_from_key("comtypes_pip_ran", default=False, exp_type=bool):
-            self._needs_restart = True
-            return
-
-        # Step 3 — First time: propose installation to user.
-        # QMessageBox direct (no msgbox_setting) so X / Cancel reliably aborts.
-        warn_box = QMessageBox()
-        warn_box.setWindowTitle(self.tr("OsmAnd bridge - installation"))
-        try:  # Qt6
-            warn_box.setTextFormat(Qt.TextFormat.RichText)
-            warn_box.setStandardButtons(QMessageBox.StandardButton.Ok | QMessageBox.StandardButton.Cancel)
-            _ok = QMessageBox.StandardButton.Ok
-        except AttributeError:  # Qt5
-            warn_box.setTextFormat(Qt.RichText)
-            warn_box.setStandardButtons(QMessageBox.Ok | QMessageBox.Cancel)
-            _ok = QMessageBox.Ok
-        warn_box.setText(
-            self.tr(
-                "The <b>comtypes</b> library required on Windows is not installed.<br>"
-                "Its installation is about to start: one or more console windows "
-                "may briefly appear - this is normal."
+            return load_mtp_backend()
+        except ImportError as err:
+            QGuiApplication.restoreOverrideCursor()
+            QgsMessageLog.logMessage(f"MTP access module not available: {err}", self.plugin_name, level=Qgis.Critical)
+            QMessageBox.warning(
+                self,
+                self.title_cant_connect,
+                self.tr("Access to the phone is not available: {error}").format(error=err),
             )
-        )
-        warn_box.exec()
-        # exec() returns a plain int under PyQt6: compare the clicked button instead
-        if warn_box.standardButton(warn_box.clickedButton()) != _ok:
-            # User cancelled or closed with X: do nothing, will be proposed again next time.
-            return
-
-        # Step 4 — User confirmed: freeze UI and run pip.
-        try:  # Qt6
-            QApplication.setOverrideCursor(QCursor(Qt.CursorShape.WaitCursor))
-        except AttributeError:  # Qt5
-            QApplication.setOverrideCursor(QCursor(Qt.WaitCursor))
-        QApplication.processEvents()
-
-        try:
-            python = os.path.join(os.path.dirname(sys.executable), "python.exe")
-            if not os.path.exists(python):
-                python = os.path.join(os.path.dirname(sys.executable), "python3.exe")
-            req_file = str(DIR_PLUGIN_ROOT / "requirements.txt")
-            result = subprocess.run(
-                [python, "-m", "pip", "install", "-r", req_file, "--user", "--progress-bar", "off"],
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-                timeout=120,
-                creationflags=subprocess.CREATE_NO_WINDOW,
-            )
-            pip_output = result.stdout.decode(errors="replace")
-            QgsMessageLog.logMessage(
-                f"pip install comtypes (returncode={result.returncode}):\n{pip_output}",
-                self.plugin_name,
-                level=Qgis.Info,
-            )
-        except Exception as e:
-            QgsMessageLog.logMessage(f"OsmAnd bridge: pip error: {e}", self.plugin_name, level=Qgis.Critical)
-        finally:
-            QApplication.restoreOverrideCursor()
-
-        # Step 5 — pip ran: record it and ask for restart.
-        PlgOptionsManager.set_value_from_key("comtypes_pip_ran", True)
-        self._needs_restart = True
+            return None
 
     # ------------------------------------------------------------------
     # MTP device listing
@@ -387,67 +264,23 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         """
         List MTP devices connected to the system and populate the device combo-box.
 
-        - Linux  : uses MTPClient (KIO or gvfs backend, auto-detected).
-        - Windows: uses comtypes / win_access.
+        - Linux  : KIO or gvfs (auto-detected).
+        - Windows: Windows Portable Devices API, through comtypes.
         - macOS  : uses MacDroid's virtual filesystem under ~/.AFTVolumes.
         """
         self.clear_UI_items()
         self.qbGoMTP.setEnabled(False)
 
-        if platform.system() == "Linux":
-            # ----------------------------------------------------------------
-            # Linux — KIO/gvfs backend via MTPClient
-            # ----------------------------------------------------------------
-            if MTPClient is None:
-                QgsMessageLog.logMessage(
-                    "MTPClient could not be imported. Check mtp_access_kio_gvfs installation.",
-                    self.plugin_name,
-                    level=Qgis.Critical,
-                )
-                QMessageBox.warning(
-                    self, self.title_no_device_found, "MTP backend not available. Check plugin installation."
-                )
+        if platform.system() in ("Linux", "Windows"):
+            # Linux: KIO or gvfs; Windows: Windows Portable Devices (see core.mtp_backend)
+            backend = self._mtp_backend()
+            if backend is None:
                 return
 
             try:
-                client = MTPClient()
+                client = backend.client_class()
             except RuntimeError as e:
-                # No backend detected (kiod5 / gvfsd-mtp not running)
-                QgsMessageLog.logMessage(str(e), self.plugin_name, level=Qgis.Warning)
-                QMessageBox.warning(self, self.title_no_device_found, self.message_no_device_found)
-                return
-
-            devices = client.list_devices()
-
-            if not devices:
-                QMessageBox.warning(self, self.title_no_device_found, self.message_no_device_found)
-                return
-
-            for device in devices:
-                # For KIO the device is a short name (e.g. "Smini");
-                # for gvfs it is a full mount-point path.
-                # We display only the last path component for gvfs to keep the UI readable.
-                display_name = client.get_display_name(device)
-                self.cBdeviceList.addItem(display_name, userData=device)
-
-            self.qbGoMTP.setEnabled(True)
-
-        elif platform.system() == "Windows":
-            # Windows — WPD COM backend via MTPClient (mtp_access_windows)
-            if MTPClient is None:
-                QgsMessageLog.logMessage(
-                    "MTPClient not available on Windows. Check comtypes installation.",
-                    self.plugin_name,
-                    level=Qgis.Critical,
-                )
-                QMessageBox.warning(
-                    self, self.title_no_device_found, "MTP backend not available. Check plugin installation."
-                )
-                return
-
-            try:
-                client = MTPClient()
-            except RuntimeError as e:
+                # Linux: no KIO or gvfs running; Windows: no device
                 QgsMessageLog.logMessage(str(e), self.plugin_name, level=Qgis.Warning)
                 QMessageBox.warning(self, self.title_no_device_found, self.message_no_device_found)
                 return
@@ -458,6 +291,7 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 return
 
             for device in devices:
+                # KIO: short name (e.g. "Smini"); gvfs: mount point or mtp:// URI; Windows: name
                 display_name = client.get_display_name(device)
                 self.cBdeviceList.addItem(display_name, userData=device)
 
@@ -505,8 +339,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         The OsmAnd data folder is found by core.osmand_locator, the same way on
         every platform; only the way to list the device folders differs:
 
-        - Linux  : MTPClient (KIO/gvfs backend).
-        - Windows: MTPClient (WPD COM backend).
+        - Linux  : KIO or gvfs (see core.mtp_backend).
+        - Windows: Windows Portable Devices API, through comtypes.
         - macOS  : MacDroid mounts the device as a real filesystem; no copy needed.
         """
         title = self.tr("Warning")
@@ -534,19 +368,16 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             tmp_dir_name = self._tmp_dir.name
 
         # ==============================================================
-        # Linux (KIO/gvfs) and Windows (WPD COM) — MTP via MTPClient
+        # Linux (KIO/gvfs) and Windows (WPD) — MTP access module (core.mtp_backend)
         # ==============================================================
         if system in ("Linux", "Windows"):
             log_prefix = f"{system} MTP"
-            if MTPClient is None:
-                QGuiApplication.restoreOverrideCursor()
-                QMessageBox.warning(
-                    self, self.title_cant_connect, "MTP backend not available. Check plugin installation."
-                )
+            backend = self._mtp_backend()
+            if backend is None:
                 return
 
             try:
-                client = MTPClient()
+                client = backend.client_class()
             except RuntimeError as e:
                 QGuiApplication.restoreOverrideCursor()
                 QgsMessageLog.logMessage(str(e), self.plugin_name, level=Qgis.Critical)
@@ -653,9 +484,9 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 local_root=tmp_dir_name,
                 tracks=tracks,
                 avnotes=avnotes,
-                client_factory=MTPClient,
-                thread_init=mtp_thread_init or (lambda: None),
-                thread_done=mtp_thread_done or (lambda: None),
+                client_factory=backend.client_class,
+                thread_init=backend.thread_init,
+                thread_done=backend.thread_done,
             )
 
         # ==============================================================

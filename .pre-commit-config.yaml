@@ -1,7 +1,8 @@
 # Git hooks run on every commit, and in CI (lint job).
 # Install once with:  pip install -r requirements/development.txt && pre-commit install
 # Run on every file:  pre-commit run -a
-exclude: "(\\.qm|\\.ts|\\.svg|\\.png|\\.jpg|\\.mp4|\\.3gp)$|^tests/fixtures/"
+# third-party code kept as published upstream (extra_packages/vendor) is not reformatted
+exclude: "(\\.qm|\\.ts|\\.svg|\\.png|\\.jpg|\\.mp4|\\.3gp)$|^tests/fixtures/|^OsmAnd_bridge/extra_packages/vendor/"
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks

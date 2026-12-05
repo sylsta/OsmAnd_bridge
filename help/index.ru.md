@@ -62,8 +62,8 @@ hide:
 - Автор: Sylvain Théry, CNRS, UMR 5281 ART-Dev. Лицензия: GNU GPL v3.
 - Значок модуля взят из OsmAnd и распространяется по лицензии Creative Commons «С указанием авторства —
   Некоммерческая — Без производных».
-- В Windows доступ по MTP использует пакет [comtypes](https://pypi.org/project/comtypes/), который
-  модуль может установить сам с помощью кода из модуля [eqip](https://github.com/automaps/eqip).
+- В Windows доступ по MTP использует пакет [comtypes](https://pypi.org/project/comtypes/) (лицензия
+  MIT), поставляемый вместе с модулем.
 - В macOS доступ к телефону идёт через [MacDroid](https://www.macdroid.app/).
 - Координаты AV-заметок: короткие ссылки OpenStreetMap, по алгоритму
   [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink).

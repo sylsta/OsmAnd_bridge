@@ -34,14 +34,9 @@ directement sur le téléphone branché en USB (protocole MTP), vérifiez ce don
 
 === "Windows"
 
-    L'extension utilise l'API Windows Portable Devices via le paquet Python **comtypes**.
-
-    Si comtypes manque, l'extension propose de l'installer à l'ouverture de la fenêtre d'import.
-    Redémarrez ensuite QGIS. Si l'installation automatique échoue, ouvrez **OSGeo4W Shell** et lancez :
-
-    ```
-    pip install comtypes
-    ```
+    L'extension utilise l'API Windows Portable Devices via le paquet Python **comtypes**, livré avec
+    l'extension : il n'y a rien à installer. Si comtypes est déjà installé dans le Python de QGIS, c'est
+    cette version qui est utilisée.
 
 === "macOS"
 

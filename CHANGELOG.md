@@ -30,6 +30,7 @@ Unreleased
 - "Select all" is greyed out when every track is selected, "Clear selection" when none is; a click in the tracks table selects the whole row
 ### Fixed
 
+- Windows: comtypes is shipped with the plugin (`extra_packages/vendor`, version 1.5.0, MIT licence) instead of being installed with pip when the import window opens. This removes the installation prompt, the QGIS restart, and the endless "restart QGIS" message after a failed installation. The MTP access module is loaded at the first use of the device mode, no longer when QGIS starts; the WPD DLLs are found through `%SystemRoot%`
 - KDE: the dates of the phone files were not read when KDE is not in English (kioclient5 writes localized month names): it now runs with `LC_TIME=C`. A track still without a date is copied to read it, so the date column is never empty
 
 ### Removed

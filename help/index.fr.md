@@ -64,9 +64,8 @@ Si vous utilisez cette extension dans un travail scientifique, merci de citer :
 - Auteur : Sylvain Théry, CNRS, UMR 5281 ART-Dev. Licence : GNU GPL v3.
 - L'icône de l'extension vient d'OsmAnd et est sous licence Creative Commons
   Attribution - Pas d'utilisation commerciale - Pas de modification.
-- Sous Windows, l'accès MTP utilise le paquet [comtypes](https://pypi.org/project/comtypes/), que
-  l'extension peut installer pour vous grâce à du code repris de l'extension
-  [eqip](https://github.com/automaps/eqip).
+- Sous Windows, l'accès MTP utilise le paquet [comtypes](https://pypi.org/project/comtypes/) (licence
+  MIT), livré avec l'extension.
 - Sous macOS, l'accès au téléphone passe par [MacDroid](https://www.macdroid.app/).
 - Position des notes AV : liens courts OpenStreetMap, selon l'algorithme
   [OSM shortlink](https://wiki.openstreetmap.org/wiki/Shortlink).

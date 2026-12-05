@@ -18,7 +18,8 @@ Verifique se:
 - Desative a depuração USB (ADB) no telemóvel.
 - Linux: verifique se o serviço MTP do ambiente de trabalho está instalado (veja
   [Instalação](install.md)).
-- Windows: verifique se o comtypes está instalado e reinicie o QGIS.
+- Windows: verifique se o telemóvel aparece no Explorador de Ficheiros; o registo do QGIS (separador
+  *OsmAnd bridge*) indica a causa de um erro de acesso.
 - macOS: verifique se o MacDroid está instalado e vê o telemóvel.
 
 ## Os ficheiros do OsmAnd não são encontrados no telemóvel

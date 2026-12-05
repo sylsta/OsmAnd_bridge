@@ -33,14 +33,8 @@
 
 === "Windows"
 
-    تستخدم الإضافة واجهة Windows Portable Devices عبر حزمة Python **comtypes**.
-
-    إذا لم تكن comtypes مثبتة، تعرض الإضافة تثبيتها عند فتح نافذة الاستيراد. أعد تشغيل QGIS بعد ذلك. إذا فشل
-    التثبيت التلقائي، افتح **OSGeo4W Shell** ونفّذ:
-
-    ```
-    pip install comtypes
-    ```
+    تستخدم الإضافة واجهة Windows Portable Devices عبر حزمة Python **comtypes** المرفقة بالإضافة: لا حاجة
+    إلى تثبيت أي شيء. إذا كانت comtypes مثبتة مسبقًا في Python الخاص بـ QGIS، تُستخدم تلك النسخة.
 
 === "macOS"
 

@@ -16,7 +16,8 @@ Verificate che:
 - Fate clic su **↻** per aggiornare l'elenco. Scollegare e ricollegare il telefono spesso aiuta.
 - Disattivate il debug USB (ADB) sul telefono.
 - Linux: verificate che il servizio MTP del desktop sia installato (vedete [Installazione](install.md)).
-- Windows: verificate che comtypes sia installato, poi riavviate QGIS.
+- Windows: verificate che il telefono compaia in Esplora file; il registro di QGIS (scheda *OsmAnd
+  bridge*) indica la causa di un errore di accesso.
 - macOS: verificate che MacDroid sia installato e veda il telefono.
 
 ## I file di OsmAnd non vengono trovati sul telefono

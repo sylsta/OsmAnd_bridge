@@ -20,12 +20,12 @@ OsmAnd_bridge/               l'extension QGIS elle-même (ce dossier forme le zi
 ├── __about__.py             métadonnées lues dans metadata.txt (titre, version, URL…)
 ├── metadata.txt
 ├── plugin_main.py           classe OsmAndBridge : menus, barre d'outils, déroulement de l'import
-├── requirements.txt         dépendances installées par l'extension (comtypes, Windows)
 ├── core/                    logique en Python pur (recherche du dossier OsmAnd, noms de fichiers,
 │                            traces, favoris) et fonctions d'import QGIS
 ├── gui/                     fenêtre d'import, page de réglages dans les options de QGIS
 ├── toolbelt/                journal, réglages (QgsSettings), boîtes de message
-├── extra_packages/          accès MTP (KIO/gvfs sous Linux, WPD sous Windows)
+├── extra_packages/          accès MTP (KIO/gvfs sous Linux, WPD sous Windows) ; vendor/ : comtypes,
+│                            livré tel que publié (voir vendor/README.md)
 └── resources/               icône, symboles SVG, traductions (i18n)
 tests/
 ├── unit/                    tests sans QGIS

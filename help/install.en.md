@@ -33,15 +33,9 @@ the phone connected by USB (MTP protocol), check what your system needs:
 
 === "Windows"
 
-    The plugin uses the Windows Portable Devices API through the Python package **comtypes**.
-
-    If comtypes is missing, the plugin offers to install it when you open the import window.
-    Restart QGIS afterwards. If the automatic installation fails, open the
-    **OSGeo4W Shell** and run:
-
-    ```
-    pip install comtypes
-    ```
+    The plugin uses the Windows Portable Devices API through the Python package **comtypes**, shipped
+    with the plugin: there is nothing to install. If comtypes is already installed in the Python of
+    QGIS, that version is used.
 
 === "macOS"
 
