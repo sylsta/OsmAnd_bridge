@@ -19,7 +19,7 @@ Unreleased
 
 -->
 
-## Unreleased
+## 2.4.0 - 2026-12-05
 
 ### Changed
 
