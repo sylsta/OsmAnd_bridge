@@ -14,6 +14,7 @@ Unreleased
 
 ### Changed
 
+- The favorites layer tree group is named `Favorites` (translated, e.g. `Favoris`) instead of `favorites`; a `favorites` group from an earlier import is renamed
 ### Removed
 
 -->
@@ -33,6 +34,8 @@ Unreleased
 
 ### Fixed
 
+- Layer tree groups (Tracks, favorites, Itinerary, Audiovisual notes, Map background...) already in the project are reused instead of being created again, even if empty or moved inside another group; the OpenStreetMap background is not added again if the project already has it
+- AV notes: location read from the current OsmAnd file names (`Photo_<date>_<short link>.jpg`) and from names with a description, instead of wrong points in the ocean; notes without location are skipped with a warning; every media extension recognised by OsmAnd is imported; new `description` and `date` fields
 - Favorites: every favorites file is imported (`favorites.gpx` and the `favorites-<group>.gpx` files written by recent OsmAnd versions, one per group), not only `favorites.gpx`
 - Device search no longer picks the first OsmAnd folder found (e.g. old leftovers in Android/data, or a folder holding only voice files) instead of the one in use
 - AV notes: wrong coordinates when a file name has no suffix after the short code, and wrong zoom level

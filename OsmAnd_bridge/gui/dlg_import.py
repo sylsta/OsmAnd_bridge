@@ -50,6 +50,7 @@ from qgis.PyQt.QtWidgets import (
 )
 
 from ..__about__ import DIR_PLUGIN_ROOT
+from ..core.avnotes import media_type_from_file_name
 from ..core.favorites import find_favorites_files
 from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
 from ..toolbelt.msgbox import msgbox_setting
@@ -821,13 +822,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                     self.cB_AVnotes.setEnabled(False)
                     self.cB_AVnotes.setChecked(False)
                 else:
-                    avnotes_path = self.QgsFW_osmand_root_path.filePath()
-                    if (
-                        len(glob.glob(f"{avnotes_path}/avnotes/*.3gp"))
-                        + len(glob.glob(f"{avnotes_path}/avnotes/*.jpg"))
-                        + len(glob.glob(f"{avnotes_path}/avnotes/*.mp4"))
-                        > 0
-                    ):
+                    avnotes_dir = f"{self.QgsFW_osmand_root_path.filePath()}/avnotes"
+                    if any(media_type_from_file_name(name) for name in os.listdir(avnotes_dir)):
                         self.cB_AVnotes.setEnabled(True)
                         self.cB_AVnotes.setChecked(True)
                         QgsMessageLog.logMessage(

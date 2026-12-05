@@ -219,6 +219,14 @@ class OsmAndBridge:
         self.toolbar.deleteLater()
         del self.toolbar
 
+    @staticmethod
+    def _has_osm_background() -> bool:
+        """Tell whether the project already holds an OpenStreetMap tile layer."""
+        for layer in QgsProject.instance().mapLayers().values():
+            if layer.providerType() == "wms" and "tile.openstreetmap.org" in layer.source():
+                return True
+        return False
+
     def _push_error(self, message: str) -> None:
         """Clear the message bar, then log and show a critical message."""
         PlgLogger.clear_message_bar()
@@ -340,13 +348,14 @@ class OsmAndBridge:
                 return
         PlgLogger.clear_message_bar()
 
-        # map background
+        # map background, only if the project has no OSM tile layer yet
         try:
-            socket.create_connection(("tile.openstreetmap.org", 443), timeout=5).close()
-            tms = "type=xyz&url=https://tile.openstreetmap.org/{z}/{x}/{y}.png&zmax=19&zmin=0"
-            layer = QgsRasterLayer(tms, "OpenStreetMap", "wms")
-            QgsProject.instance().addMapLayer(layer)
-            move_to_group(layer, self.tr("Map background"))
+            if not self._has_osm_background():
+                socket.create_connection(("tile.openstreetmap.org", 443), timeout=5).close()
+                tms = "type=xyz&url=https://tile.openstreetmap.org/{z}/{x}/{y}.png&zmax=19&zmin=0"
+                layer = QgsRasterLayer(tms, "OpenStreetMap", "wms")
+                QgsProject.instance().addMapLayer(layer)
+                move_to_group(layer, self.tr("Map background"))
         except Exception:
             self.log(
                 message=self.tr("No internet connection. Unable to load OSM tile background"),

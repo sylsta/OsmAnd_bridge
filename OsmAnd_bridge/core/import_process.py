@@ -22,13 +22,13 @@
  ***************************************************************************/
 """
 
-import glob
 import os
 import pathlib
 import shutil
 
 import qgis
 from qgis.core import (
+    Qgis,
     QgsAction,
     QgsFeature,
     QgsField,
@@ -42,30 +42,46 @@ from qgis.core import (
 from qgis.PyQt.QtCore import QVariant
 
 from ..__about__ import DIR_PLUGIN_ROOT
+from ..toolbelt.log_handler import PlgLogger
+from .avnotes import media_type_from_file_name, parse_avnote_file_name
 from .favorites import is_favorites_file_name
-from .shortcode import decode_short_code
 
 SVG_MARKERS_DIR = DIR_PLUGIN_ROOT / "resources" / "svg_markers"
 
 
 def import_avnotes(self: object, source_path: str) -> bool:
-    """
+    """Import OsmAnd audio, video and photo notes as point layers.
 
-    :type self: object
-    :param self:
-    :param source_path:
-    :type source_path:
-    :return:
-    :rtype:
-    """
+    The location of a note is read from its file name (see core.avnotes): media
+    files whose name holds no location are not imported, and are listed in the log.
 
-    extension_list = [["3gp", "audio"], ["mp4", "video"], ["mp3", "audio"], ["jpg", "picture"], ["tif", "picture"]]
-    file_to_import = []
+    :param self: OsmAndBridge instance
+    :param source_path: OsmAnd avnotes folder
+    :return: True
+    """
+    avnotes_dir = f"{self.dlg_import.QgsFW_osmand_root_path.filePath()}/avnotes"
+    file_to_import = []  # [file path, AvNoteName]
+    no_location = []  # media files without location in their name
 
     # First we check for AV files and make list of elt to import
-    for ext in extension_list:
-        for file in glob.glob(f"{self.dlg_import.QgsFW_osmand_root_path.filePath()}/avnotes/*.{ext[0]}"):
-            file_to_import.append([file, ext[1]])
+    for filename in sorted(os.listdir(avnotes_dir)) if os.path.isdir(avnotes_dir) else []:
+        file = os.path.join(avnotes_dir, filename)
+        if not os.path.isfile(file) or media_type_from_file_name(filename) is None:
+            continue
+        note = parse_avnote_file_name(filename)
+        if note is None or note.location is None:
+            no_location.append(filename)
+            continue
+        file_to_import.append([file, note])
+
+    if no_location:
+        PlgLogger.log(
+            message=self.tr("{count} AV note(s) without location in their file name, not imported: {files}").format(
+                count=len(no_location), files=", ".join(no_location)
+            ),
+            log_level=Qgis.Warning,
+            push=True,
+        )
 
     # define new gpkg layers
     attributes_list = [
@@ -75,6 +91,8 @@ def import_avnotes(self: object, source_path: str) -> bool:
         QgsField("type", QVariant.String),
         QgsField("x", QVariant.Double),
         QgsField("y", QVariant.Double),
+        QgsField("description", QVariant.String),
+        QgsField("date", QVariant.String),
     ]
     # audio
     a_uri = f"{self.dest_gpkg}|layername=audio"
@@ -102,26 +120,25 @@ def import_avnotes(self: object, source_path: str) -> bool:
     # crash that occurred when removeMapLayer() was called on layers that had
     # never been added to the project (empty layers).
 
-    for elt in file_to_import:
-        file = elt[0]
+    for file, note in file_to_import:
         filename = os.path.basename(file)
         full_path = f"{self.dlg_import.QgsFW_dest_path.filePath()}/avnotes/{filename}"
         rel_path = f"./avnotes/{filename}"
         shutil.copy(file, full_path)
 
-        # decode_short_code returns [latitude (y), longitude (x), zoom]
-        y, x, z = decode_short_code(pathlib.Path(file).stem)
+        x, y = note.location  # longitude, latitude (WGS84)
+        date = note.date.strftime("%Y-%m-%d %H:%M:%S") if note.date else None
 
         f = QgsFeature()
         f.setGeometry(QgsGeometry.fromPointXY(QgsPointXY(x, y)))
-        f.setAttributes([full_path, rel_path, filename, elt[1], x, y])
-        if elt[1] == "audio":
+        f.setAttributes([full_path, rel_path, filename, note.media_type, x, y, note.description or None, date])
+        if note.media_type == "audio":
             pr = a_pr
             layer = a_layer
-        elif elt[1] == "video":
+        elif note.media_type == "video":
             pr = v_pr
             layer = v_layer
-        elif elt[1] == "picture":
+        elif note.media_type == "picture":
             pr = p_pr
             layer = p_layer
         pr.addFeature(f)
@@ -231,7 +248,13 @@ def import_gpx_track_file(self: object, filename: str) -> bool:
 
                 # put into a group layer
                 if is_favorites_file_name(pathlib.Path(filename).name):
-                    move_to_group(new_sublayer, self.tr("favorites"))
+                    # "favorites" is the string already translated in every .ts file:
+                    # capitalise its translation rather than adding a new "Favorites"
+                    # string, so that the group name stays translated (e.g. "Favoris").
+                    old_name = self.tr("favorites")
+                    group_name = old_name[:1].upper() + old_name[1:]
+                    # groups named "favorites" by older versions of the plugin are renamed
+                    move_to_group(new_sublayer, get_or_create_group(group_name, legacy_names=(old_name,)))
                 elif prefix == "itinerary":
                     move_to_group(new_sublayer, self.tr("Itinerary"))
                 else:
@@ -240,6 +263,38 @@ def import_gpx_track_file(self: object, filename: str) -> bool:
 
     except Exception:
         return False
+
+
+def get_or_create_group(group_name: str, root=None, legacy_names: tuple = ()):
+    """Return the layer tree group named ``group_name``, creating it only if it does not exist.
+
+    The whole tree is searched (QgsLayerTreeGroup.findGroup() is recursive), so an
+    existing group is reused even if the user moved it inside another group.
+
+    :param group_name: group name
+    :param root: tree to search, defaults to the current project layer tree
+    :param legacy_names: former names of the group: if no group is named
+        ``group_name`` but one has a former name, it is renamed and reused
+    :return: the existing group, or a new top level group
+    :rtype: qgis.core.QgsLayerTreeGroup
+    """
+    if root is None:
+        root = qgis.core.QgsProject.instance().layerTreeRoot()
+    group = root.findGroup(group_name)
+    # "is None", not "not group": since QGIS 4 a layer tree node has a length
+    # (its number of children), so an existing but empty group could be taken
+    # for a missing one and created again.
+    if group is None:
+        for legacy_name in legacy_names:
+            if legacy_name == group_name:
+                continue
+            group = root.findGroup(legacy_name)
+            if group is not None:
+                group.setName(group_name)
+                break
+    if group is None:
+        group = root.addGroup(group_name)
+    return group
 
 
 def move_to_group(thing, group, pos=0, expanded=False) -> tuple:
@@ -255,7 +310,8 @@ def move_to_group(thing, group, pos=0, expanded=False) -> tuple:
            the object or the string name/id.
     :type thing: group name (str), layer id (str), qgis.core.QgsMapLayer, qgis.core.QgsLayerTreeNode
 
-    :param group: Group to move the thing to. If group does not already exist, it will be created.
+    :param group: Group to move the thing to. An existing group with this name is
+        reused; it is created only if there is none.
     :type group: group name (str) or qgis.core.QgsLayerTreeGroup
 
     :param pos: Position to insert into group. Default is 0.
@@ -270,26 +326,28 @@ def move_to_group(thing, group, pos=0, expanded=False) -> tuple:
     tree = qgis.core.QgsProject.instance().layerTreeRoot()
 
     # thing
+    node_object = None
     if isinstance(thing, str):
-        try:  # group name
-            node_object = tree.findGroup(thing)
-        except Exception:  # layer id
+        node_object = tree.findGroup(thing)  # group name
+        if node_object is None:  # layer id
             node_object = tree.findLayer(thing)
     elif isinstance(thing, qgis.core.QgsMapLayer):
         node_object = tree.findLayer(thing)
     elif isinstance(thing, qgis.core.QgsLayerTreeNode):
         node_object = thing  # tree layer or group
+    if node_object is None:
+        raise ValueError(f"Layer tree node not found: {thing}")
 
-    # group
+    # group: the given group object, or the existing group with this name, or a new one
     if isinstance(group, qgis.core.QgsLayerTreeGroup):
-        group_name = group.name()
+        group_object = group
     else:  # group is str
-        group_name = group
+        group_object = get_or_create_group(group)
 
-    group_object = tree.findGroup(group_name)
-
-    if not group_object:
-        group_object = tree.addGroup(group_name)
+    # nothing to do if the node is already in the group
+    if node_object.parent() is group_object:
+        node_object.setExpanded(expanded)
+        return node_object, group_object
 
     # do the move
     node_object_clone = node_object.clone()

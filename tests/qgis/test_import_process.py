@@ -11,6 +11,8 @@ qgis/qgis Docker image used in CI):
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
 
 from qgis.core import QgsField, QgsFields, QgsProject, QgsRectangle, QgsVectorLayer, QgsWkbTypes
 from qgis.PyQt.QtCore import QVariant
@@ -19,7 +21,11 @@ from qgis.testing import start_app
 start_app()
 
 from OsmAnd_bridge.core.geopackage import create_empty_gpkg_layer  # noqa: E402
-from OsmAnd_bridge.core.import_process import import_gpx_track_file  # noqa: E402
+from OsmAnd_bridge.core.import_process import (  # noqa: E402
+    get_or_create_group,
+    import_avnotes,
+    import_gpx_track_file,
+)
 
 DIR_OSMAND_FILES = Path(__file__).parents[1] / "fixtures" / "osmand_files"
 
@@ -64,13 +70,13 @@ class TestImportGpx(unittest.TestCase):
         self.assertIsNotNone(group)
 
     def test_import_favorites(self):
-        """Favorites go to the 'favorites' group."""
+        """Favorites go to the 'Favorites' group."""
         gpx = DIR_OSMAND_FILES / "favorites" / "favorites.gpx"
         self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
-        self.assertIsNotNone(QgsProject.instance().layerTreeRoot().findGroup("favorites"))
+        self.assertIsNotNone(QgsProject.instance().layerTreeRoot().findGroup("Favorites"))
 
     def test_import_favorites_group(self):
-        """A favorites group file (favorites-<group>.gpx) also goes to the 'favorites' group."""
+        """A favorites group file (favorites-<group>.gpx) also goes to the 'Favorites' group."""
         gpx = DIR_OSMAND_FILES / "favorites" / "favorites-Restaurants.gpx"
         self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
 
@@ -78,7 +84,7 @@ class TestImportGpx(unittest.TestCase):
         self.assertTrue(layer.isValid())
         self.assertEqual(layer.featureCount(), 2)
 
-        group = QgsProject.instance().layerTreeRoot().findGroup("favorites")
+        group = QgsProject.instance().layerTreeRoot().findGroup("Favorites")
         self.assertIsNotNone(group)
         self.assertIsNone(QgsProject.instance().layerTreeRoot().findGroup("Waypoints"))
 
@@ -87,6 +93,104 @@ class TestImportGpx(unittest.TestCase):
         result = import_gpx_track_file(self.plugin, str(DIR_OSMAND_FILES / "does_not_exist.gpx"))
         self.assertTrue(result)
         self.assertEqual(len(QgsProject.instance().mapLayers()), 0)
+
+
+class TestGroups(unittest.TestCase):
+    """Existing layer tree groups are reused, never created twice."""
+
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        self.dest_gpkg = str(Path(self.tmp_dir.name) / "test_OsmAnd_bridge.gpkg")
+        schema = QgsFields()
+        schema.append(QgsField("bool_field", QVariant.Bool))
+        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
+        self.plugin = FakePlugin(self.dest_gpkg)
+        self.root = QgsProject.instance().layerTreeRoot()
+
+    def tearDown(self):
+        QgsProject.instance().clear()
+        self.tmp_dir.cleanup()
+
+    def groups_named(self, name):
+        return [g for g in self.root.findGroups(True) if g.name() == name]
+
+    def test_import_twice(self):
+        """Importing again (e.g. a second import into the same project) reuses the groups."""
+        tracks = sorted((DIR_OSMAND_FILES / "tracks" / "rec").glob("*.gpx"))[:2]
+        for gpx in tracks + tracks:
+            self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
+        self.assertEqual(len(self.groups_named("Tracks")), 1)
+
+    def test_existing_empty_group(self):
+        """An existing empty group is reused (an empty node has length 0 under QGIS 4)."""
+        empty = self.root.addGroup("Tracks")
+        self.assertIs(get_or_create_group("Tracks"), empty)
+        gpx = DIR_OSMAND_FILES / "tracks" / "rec" / "2024-03-14_15-36_Thu.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
+        self.assertEqual(len(self.groups_named("Tracks")), 1)
+        self.assertGreater(len(empty.children()), 0)
+
+    def test_existing_nested_group(self):
+        """A group the user moved inside another group is reused where it is."""
+        parent = self.root.addGroup("OsmAnd")
+        nested = parent.addGroup("Favorites")
+        gpx = DIR_OSMAND_FILES / "favorites" / "favorites.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
+        self.assertEqual(len(self.groups_named("Favorites")), 1)
+        self.assertGreater(len(nested.children()), 0)
+
+    def test_legacy_favorites_group_renamed(self):
+        """A 'favorites' group made by an older version of the plugin becomes 'Favorites'."""
+        legacy = self.root.addGroup("favorites")
+        gpx = DIR_OSMAND_FILES / "favorites" / "favorites.gpx"
+        self.assertTrue(import_gpx_track_file(self.plugin, str(gpx)))
+        self.assertEqual(legacy.name(), "Favorites")
+        self.assertEqual(self.groups_named("favorites"), [])
+        self.assertEqual(len(self.groups_named("Favorites")), 1)
+
+
+class TestImportAvNotes(unittest.TestCase):
+    def setUp(self):
+        self.tmp_dir = tempfile.TemporaryDirectory()
+        dest = Path(self.tmp_dir.name)
+        (dest / "avnotes").mkdir()
+        self.dest_gpkg = str(dest / "test_OsmAnd_bridge.gpkg")
+        schema = QgsFields()
+        schema.append(QgsField("bool_field", QVariant.Bool))
+        create_empty_gpkg_layer(self.dest_gpkg, "temp_table", QgsWkbTypes.NoGeometry, "", schema)
+
+        self.plugin = FakePlugin(self.dest_gpkg)
+        self.plugin.dlg_import = SimpleNamespace(
+            QgsFW_osmand_root_path=SimpleNamespace(filePath=lambda: str(DIR_OSMAND_FILES)),
+            QgsFW_dest_path=SimpleNamespace(filePath=lambda: str(dest)),
+        )
+        self.plugin.iface = mock.MagicMock()
+
+    def tearDown(self):
+        QgsProject.instance().clear()
+        self.tmp_dir.cleanup()
+
+    def test_import(self):
+        """Old and new file names are located; the note without location is skipped."""
+        import_avnotes(self.plugin, str(DIR_OSMAND_FILES / "avnotes"))
+
+        audio = QgsVectorLayer(f"{self.dest_gpkg}|layername=audio", "audio", "ogr")
+        picture = QgsVectorLayer(f"{self.dest_gpkg}|layername=picture", "picture", "ogr")
+        video = QgsVectorLayer(f"{self.dest_gpkg}|layername=video", "video", "ogr")
+        self.assertEqual(audio.featureCount(), 2)  # Audio_..._12-15-00.3gp has no location
+        self.assertEqual(picture.featureCount(), 2)
+        self.assertEqual(video.featureCount(), 1)
+
+        features = {f["filename"]: f for f in picture.getFeatures()}
+        renamed = features["Mon rond-point Photo_2026-11-28_12-12-00_xVygQgkE--_2.jpg"]
+        self.assertEqual(renamed["description"], "Mon rond-point")
+        self.assertEqual(renamed["date"], "2026-11-28 12:12:00")
+        self.assertAlmostEqual(renamed.geometry().asPoint().y(), 43.61592, places=4)
+        self.assertAlmostEqual(renamed.geometry().asPoint().x(), 3.87337, places=4)
+
+        copied = sorted(p.name for p in Path(self.tmp_dir.name, "avnotes").iterdir())
+        self.assertNotIn("Audio_2026-11-28_12-15-00.3gp", copied)
+        self.assertEqual(len(copied), 5)
 
 
 if __name__ == "__main__":

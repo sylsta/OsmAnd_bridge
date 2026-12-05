@@ -13,6 +13,7 @@ import types
 import unittest
 from pathlib import Path
 
+from OsmAnd_bridge.core.avnotes import parse_avnote_file_name
 from OsmAnd_bridge.core.shortcode import decode_short_code
 
 DIR_PLUGIN = Path(__file__).parents[2] / "OsmAnd_bridge"
@@ -47,8 +48,11 @@ class TestDecodeShortCode(unittest.TestCase):
         files = list(DIR_AVNOTES.glob("*.*"))
         self.assertTrue(files)
         for file in files:
-            code = file.name.split(".")[0]
-            lat, lon, zoom = decode_short_code(Path(file).stem)
+            note = parse_avnote_file_name(file.name)
+            if note is None or note.short_link is None:  # e.g. a note taken without location
+                continue
+            code = note.short_link
+            lat, lon, zoom = decode_short_code(code)
             ref_lon, ref_lat, ref_zoom = self.osm.shortlink_decode(code)
             self.assertAlmostEqual(lat, ref_lat, places=9, msg=file.name)
             self.assertAlmostEqual(lon, ref_lon, places=9, msg=file.name)

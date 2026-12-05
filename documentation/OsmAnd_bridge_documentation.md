@@ -47,7 +47,7 @@ Il prend en charge quatre types de données :
 | **Traces GPX** | `tracks/rec/*.gpx` | Waypoints, Routes, Traces, Points de route, Points de trace |
 | **Favoris** | `favorites/favorites.gpx`, `favorites/favorites-<groupe>.gpx` | Un fichier par groupe de favoris, même structure que les traces GPX |
 | **Itinéraire** | `itinerary.gpx` | Même structure que les traces GPX |
-| **Notes AV** | `avnotes/*.3gp / .mp3 / .mp4 / .jpg / .tif` | Notes audio, Notes vidéo, Notes photo |
+| **Notes AV** | `avnotes/*.3gp`, `.m4a`, `.mp4`, `.jpg`… | Notes audio, Notes vidéo, Notes photo |
 
 Toutes les données sont converties et sauvegardées dans un fichier **GeoPackage** (`.gpkg`) unique, ce qui garantit leur pérennité et leur portabilité.
 
@@ -210,7 +210,7 @@ La case **Favorites** est activée automatiquement si le dossier `favorites/` du
 
 Les versions récentes d'OsmAnd enregistrent un fichier par groupe de favoris : `favorites.gpx` pour les favoris sans groupe, et `favorites-<groupe>.gpx` pour chaque groupe (l'ancien nom `favourites.gpx` est aussi reconnu). Tous ces fichiers sont importés, chacun dans sa propre couche (par exemple `favorites-Restaurants_waypoints`).
 
-Les favoris sont importés avec la même structure de sous-couches que les traces GPX et regroupés sous le groupe **favorites**.
+Les favoris sont importés avec la même structure de sous-couches que les traces GPX et regroupés sous le groupe **Favorites** (**Favoris** en français). Un groupe `favorites` créé par une version précédente du plugin est renommé.
 
 ### 5.3 Itinéraire
 
@@ -222,17 +222,26 @@ L'itinéraire est importé avec la même structure de sous-couches que les trace
 
 La case **AVnotes** est activée automatiquement si au moins un fichier multimédia est présent dans le sous-dossier `avnotes/`. Elle est cochée par défaut.
 
-Les formats pris en charge sont :
+Les formats pris en charge sont ceux reconnus par OsmAnd :
 
-| Format | Type | Couche créée |
+| Formats | Type | Couche créée |
 |---|---|---|
-| `.3gp` | Audio | *Audio notes* |
-| `.mp3` | Audio | *Audio notes* |
-| `.mp4` | Vidéo | *Video notes* |
-| `.jpg` | Photo | *Picture notes* |
-| `.tif` | Photo | *Picture notes* |
+| `.3gp`, `.3gpp`, `.3ga`, `.mp3`, `.m4a`, `.aac`, `.wav`, `.ogg`, `.oga`, `.opus`, `.amr` | Audio | *Audio notes* |
+| `.mp4`, `.m4v`, `.mov`, `.avi`, `.mkv`, `.webm` | Vidéo | *Video notes* |
+| `.jpg`, `.jpeg`, `.png`, `.gif`, `.webp`, `.bmp`, `.heic`, `.heif`, `.svg`, `.tif`, `.tiff` | Photo | *Picture notes* |
 
-Chaque note est positionnée sur la carte grâce aux coordonnées géographiques encodées dans le nom du fichier par OsmAnd (format shortcode). Les fichiers multimédias sont **copiés** dans un sous-dossier `avnotes/` à l'intérieur du dossier de destination choisi.
+OsmAnd n'enregistre pas la position dans le fichier multimédia : elle est encodée dans le **nom du fichier**, sous la forme d'un lien court OpenStreetMap (8 caractères suivis de `--`, précision d'environ 1 à 2 m). Le plugin reconnaît les deux formats de nom utilisés par OsmAnd :
+
+| Format | Exemple |
+|---|---|
+| Actuel : `<Type>_<date>_<lien court>[_<n>].<ext>` | `Photo_2026-12-05_16-55-00_xVygQgkE--.jpg` |
+| Ancien : `<lien court>.<n>.<ext>` | `xVygQgkE--.1.jpg` |
+
+Dans les deux cas, une description ajoutée dans OsmAnd devant le nom est reconnue (par exemple `Mon rond-point xVygQgkE--.1.jpg`). Elle est enregistrée dans le champ `description`, et la date de prise (format actuel uniquement) dans le champ `date`.
+
+Une note enregistrée sans position GPS n'a pas de lien court dans son nom (par exemple `Audio_2026-12-05_16-55-00.3gp`) : elle n'est pas importée, et un avertissement liste ces fichiers.
+
+Les fichiers multimédias importés sont **copiés** dans un sous-dossier `avnotes/` à l'intérieur du dossier de destination choisi.
 
 Les couches de notes disposent des fonctionnalités suivantes :
 - **Icônes SVG** distinctives par type (haut-parleur pour l'audio, caméra pour la vidéo, appareil photo pour les photos).
@@ -286,7 +295,7 @@ Tous les vecteurs importés sont consolidés dans un **GeoPackage unique** (`.gp
    ├── 🔊 Audio notes
    ├── 🎥 Video notes
    └── 📷 Picture notes
-📁 favorites                  ← si Favorites importés
+📁 Favorites                  ← si Favorites importés
    ├── favorites_waypoints
    └── ...
 📁 Itinerary                  ← si Itinéraire importé
