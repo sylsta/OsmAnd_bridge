@@ -126,6 +126,10 @@
         <translation>favoris</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Aide</translation>
+    </message>
+    <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>Import de traces, favoris, marques et notes audios, vidéos et photos</translation>
     </message>
@@ -230,6 +234,10 @@ Dans de rares cas, cela peut faire planter QGIS.</translation>
     <message>
         <source>{count} AV note(s) without location in their file name, not imported: {files}</source>
         <translation>{count} note(s) audiovisuelle(s) sans position dans le nom du fichier, non importée(s) : {files}</translation>
+    </message>
+    <message>
+        <source>{count} file(s) could not be imported, see the log for details: {files}</source>
+        <translation>{count} fichier(s) n'ont pas pu être importé(s), voir le journal pour plus de détails : {files}</translation>
     </message>
 </context>
 <context>

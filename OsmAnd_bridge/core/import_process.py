@@ -25,6 +25,7 @@
 import os
 import pathlib
 import shutil
+import traceback
 
 import qgis
 from qgis.core import (
@@ -51,6 +52,28 @@ from .favorites import is_favorites_file_name
 # an empty context, where QTranslator never finds them.
 
 SVG_MARKERS_DIR = DIR_PLUGIN_ROOT / "resources" / "svg_markers"
+
+# Photo map tip. The image source must be a file URL: "file:///C:/..." on Windows,
+# "file:///home/..." elsewhere, with "%", spaces and "#" encoded (file names such as
+# "Mon rond-point Photo_2026-12-05_16-55-00_xVygQgkE--.jpg" hold spaces).
+PHOTO_URL_EXPRESSION = (
+    "'file://' || if(left(\"full_path\", 1) = '/', '', '/') || "
+    "replace(replace(replace(replace(\"full_path\", '\\\\', '/'), '%', '%25'), ' ', '%20'), '#', '%23')"
+)
+MAP_TIP_TEMPLATE = (
+    """
+    <style>
+        body {width:800px!;}
+        div {width:200px;}
+        img { width:100%; max-width:500px; }
+    </style>
+    <div>
+       <img src="[% """
+    + PHOTO_URL_EXPRESSION
+    + """ %]"/>
+    </div>
+    """
+)
 
 
 def import_avnotes(self: object, source_path: str) -> bool:
@@ -171,16 +194,7 @@ def import_avnotes(self: object, source_path: str) -> bool:
                 symbol = QgsSvgMarkerSymbolLayer(str(SVG_MARKERS_DIR / "Video_Camera_-_The_Noun_Project.svg"))
             elif options.layerName == "picture":
                 symbol = QgsSvgMarkerSymbolLayer(str(SVG_MARKERS_DIR / "Font_Awesome_5_solid_camera.svg"))
-                new_sublayer.setMapTipTemplate("""
-                    <style>
-                        body {width:800px!;}
-                        div {width:200px;}
-                        img { width:100%; max-width:500px; }
-                    </style>
-                    <div>
-                       <img src='file://[% "full_path" %]'/>
-                    </div>
-                    """)
+                new_sublayer.setMapTipTemplate(MAP_TIP_TEMPLATE)
             symbol.setSize(6)
 
             new_sublayer.renderer().symbol().changeSymbolLayer(0, symbol)
@@ -267,7 +281,12 @@ def import_gpx_track_file(self: object, filename: str) -> bool:
                     move_to_group(new_sublayer, name[1])
         return True
 
-    except Exception:
+    except Exception as err:
+        # keep the cause: the caller only shows "Something went wrong while importing ..."
+        PlgLogger.log(
+            message=f"{filename}: {type(err).__name__}: {err}\n{traceback.format_exc()}",
+            log_level=Qgis.Critical,
+        )
         return False
 
 

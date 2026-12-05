@@ -44,7 +44,7 @@ Il prend en charge quatre types de données :
 
 | Type | Fichier source dans OsmAnd | Couches créées dans QGIS |
 |---|---|---|
-| **Traces GPX** | `tracks/rec/*.gpx` | Waypoints, Routes, Traces, Points de route, Points de trace |
+| **Traces GPX** | `tracks/rec/*.gpx`, `tracks/rec/<aaaa-mm>/*.gpx` | Waypoints, Routes, Traces, Points de route, Points de trace |
 | **Favoris** | `favorites/favorites.gpx`, `favorites/favorites-<groupe>.gpx` | Un fichier par groupe de favoris, même structure que les traces GPX |
 | **Itinéraire** | `itinerary.gpx` | Même structure que les traces GPX |
 | **Notes AV** | `avnotes/*.3gp`, `.m4a`, `.mp4`, `.jpg`… | Notes audio, Notes vidéo, Notes photo |
@@ -59,7 +59,7 @@ Toutes les données sont converties et sauvegardées dans un fichier **GeoPackag
 
 | Logiciel | Version minimale |
 |---|---|
-| QGIS | 3.x (Qt5 / PyQt5) |
+| QGIS | 3.22 (Qt5 / PyQt5) |
 | QGIS | 4.x (Qt6 / PyQt6) |
 
 ### Installation
@@ -90,7 +90,7 @@ La connexion directe à un appareil Android nécessite l'application **MacDroid*
 
 Cliquez sur l'icône OsmAnd dans la barre d'outils ou sélectionnez **Extensions → OsmAnd bridge → Import tracks, favorites, itinerary and AV notes**.
 
-> **Note :** Un avertissement s'affiche au premier lancement pour signaler que les bibliothèques d'accès MTP peuvent être instables et, dans de rares cas, provoquer un crash de QGIS. Vous pouvez cocher **"Ne plus afficher ce message"** pour le masquer définitivement.
+> **Note :** En mode **Device**, un avertissement s'affiche pour signaler que les bibliothèques d'accès MTP peuvent être instables et, dans de rares cas, provoquer un crash de QGIS. Vous pouvez cocher **"Ne plus afficher ce message"** pour le masquer définitivement.
 
 La fenêtre d'import est divisée en plusieurs zones :
 
@@ -177,12 +177,14 @@ Une fois la copie effectuée, le tableau des traces et les cases à cocher se re
 
 ### 5.1 Traces GPX
 
-Le tableau central liste toutes les traces enregistrées dans `tracks/rec/` sur l'appareil OsmAnd. Pour chaque trace sont affichés :
-- le **nom** du fichier,
+Le tableau central liste toutes les traces enregistrées dans `tracks/rec/` sur l'appareil OsmAnd, y compris dans ses sous-dossiers mensuels (`tracks/rec/2026-12/…`), créés quand OsmAnd est réglé pour ranger les traces par mois. Pour chaque trace sont affichés :
+- le **nom** du fichier (précédé du sous-dossier, le cas échéant),
 - la **taille** (formatée en octets / Ko / Mo…),
 - la **date de dernière modification**.
 
-Le tableau est **triable** par colonne (clic sur l'en-tête).
+Le tableau est **triable** par colonne (clic sur l'en-tête) ; la taille est triée selon sa valeur réelle.
+
+Si un fichier ne peut pas être importé, l'import continue avec les fichiers suivants ; un message final liste les fichiers en échec et le journal QGIS (onglet *OsmAnd bridge*) en donne la cause.
 
 **Sélection des traces :**
 
@@ -270,7 +272,7 @@ Le champ **"Choose the destination folder on your computer"** permet de choisir 
 
 > **Si aucun projet n'est ouvert**, un nouveau projet est créé automatiquement avec un nom horodaté.
 
-Le **système de coordonnées de référence** (SCR) du projet est automatiquement défini en **WGS 84 (EPSG:4326)**.
+Si le projet est vide, son **système de coordonnées de référence** (SCR) est défini en **WGS 84 (EPSG:4326)**, celui des données OsmAnd. Le SCR d'un projet qui contient déjà des couches n'est pas modifié : QGIS reprojette les couches importées à la volée.
 
 ---
 
@@ -321,15 +323,16 @@ Si une connexion Internet est disponible au moment de l'import, le plugin ajoute
 
 ## 8. Menu du plugin
 
-Le menu **Extensions → OsmAnd bridge** contient trois entrées :
+Le menu **Extensions → OsmAnd bridge** contient quatre entrées :
 
 | Entrée | Description |
 |---|---|
 | **Import tracks, favorites, itinerary and AV notes** | Lance la fenêtre d'import (également accessible via la barre d'outils) |
+| **Settings** | Ouvre la page du plugin dans les options de QGIS (messages d'avertissement, mode débogage) |
 | **Reset saved settings** | Efface toutes les préférences mémorisées (cases "Ne plus afficher", etc.) |
-| **Help** | Ouvre la documentation en ligne dans le navigateur web par défaut |
+| **Help** | Ouvre la documentation en ligne dans le navigateur web par défaut (également dans **Aide → Extensions**) |
 
-La langue de la documentation en ligne est choisie automatiquement en fonction de la langue de l'interface QGIS. Les langues disponibles sont : anglais, espagnol, italien, japonais, portugais, finnois et français. Si la langue de QGIS n'est pas supportée, la documentation s'affiche en anglais.
+La documentation en ligne s'ouvre en français si l'interface de QGIS est en français, en anglais sinon.
 
 ---
 

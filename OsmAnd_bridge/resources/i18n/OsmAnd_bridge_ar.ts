@@ -126,6 +126,10 @@
         <translation>المفضلة</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>مساعدة</translation>
+    </message>
+    <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>استيراد المضمارات والمفضلة وخطوط السير والملاحظات السمعية البصرية</translation>
     </message>
@@ -230,6 +234,10 @@ In rare cases, it can cause Qgis to crash.</source>
     <message>
         <source>{count} AV note(s) without location in their file name, not imported: {files}</source>
         <translation>{count} ملاحظة سمعية بصرية بدون موقع في اسم الملف، لم يتم استيرادها: {files}</translation>
+    </message>
+    <message>
+        <source>{count} file(s) could not be imported, see the log for details: {files}</source>
+        <translation>تعذر استيراد {count} ملف(ات)، راجع السجل للتفاصيل: {files}</translation>
     </message>
 </context>
 <context>

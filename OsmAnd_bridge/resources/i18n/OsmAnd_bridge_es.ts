@@ -126,6 +126,10 @@
         <translation>favoritos</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Ayuda</translation>
+    </message>
+    <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>Importar trazas, favoritos, itinerario y notas AV</translation>
     </message>
@@ -230,6 +234,10 @@ En casos excepcionales, puede bloquear QGIS.</translation>
     <message>
         <source>{count} AV note(s) without location in their file name, not imported: {files}</source>
         <translation>{count} nota(s) audiovisual(es) sin ubicación en el nombre del archivo, no importada(s): {files}</translation>
+    </message>
+    <message>
+        <source>{count} file(s) could not be imported, see the log for details: {files}</source>
+        <translation>No se pudieron importar {count} archivo(s), consulte el registro para más detalles: {files}</translation>
     </message>
 </context>
 <context>

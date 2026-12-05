@@ -54,7 +54,6 @@ from .core.import_process import import_avnotes, import_gpx_track_file, move_to_
 from .gui.dlg_import import OsmAndBridgeImportDialog
 from .gui.dlg_settings import PlgOptionsFactory
 from .toolbelt import PlgLogger, PlgOptionsManager
-from .toolbelt.msgbox import msgbox_setting
 
 
 class OsmAndBridge:
@@ -78,12 +77,11 @@ class OsmAndBridge:
         self.log = PlgLogger.log
 
         # online help
+        # online help (MkDocs on Read the Docs): English at the root, other languages in /<lang>/
         self.help_url_website = __uri_documentation__
-        self.help_version = "latest"
-        self.help_languages = ("en", "es", "it", "ja", "pt", "fi", "fr")
+        self.help_languages = ("fr",)
 
         # print version number in console and log panel
-        print(f"{__title__} {__version__} loaded")
         self.log(message=f"{__title__} {__version__} loaded", log_level=Qgis.Info)
 
         if PlgOptionsManager.get_value_from_key("debug_mode", default=False, exp_type=bool):
@@ -107,9 +105,6 @@ class OsmAndBridge:
         # Add a toolbar
         self.toolbar = self.iface.addToolBar("OsmAnd bridge")
         self.toolbar.setObjectName("OsmAnd bridge")
-
-        # delay for map tip display
-        QgsSettings().setValue("qgis/mapTipsDelay", 500)
 
     def _start_remote_debugger(self) -> None:
         """Attach to a PyCharm remote debug server (settings > debug mode)."""
@@ -175,25 +170,25 @@ class OsmAndBridge:
         self.menu_obj.addAction(reset_action)
         self.actions.append(reset_action)
 
-        # 'Help' entry
-        # TODO: enable once the Read the Docs URL per language is settled
-        # help_action = QAction(QgsApplication.getThemeIcon("mActionHelpContents.svg"),
-        #                       self.tr("Help"), self.iface.mainWindow())
-        # help_action.triggered.connect(self.show_help_website)
-        # self.menu_obj.addAction(help_action)
-        # self.actions.append(help_action)
-        #
-        # help_plugin_menu = QAction(icon, self.plugin_name, self.iface.mainWindow())
-        # self.iface.pluginHelpMenu().addAction(help_plugin_menu)
-        # help_plugin_menu.triggered.connect(self.show_help_website)
-        # self.actions.append(help_plugin_menu)
+        # 'Help' entry, in the plugin menu and in the QGIS Help > Plugins menu
+        help_action = QAction(
+            QgsApplication.getThemeIcon("mActionHelpContents.svg"), self.tr("Help"), self.iface.mainWindow()
+        )
+        help_action.triggered.connect(self.show_help_website)
+        self.menu_obj.addAction(help_action)
+        self.actions.append(help_action)
+
+        help_plugin_menu = QAction(icon, self.plugin_name, self.iface.mainWindow())
+        help_plugin_menu.triggered.connect(self.show_help_website)
+        self.iface.pluginHelpMenu().addAction(help_plugin_menu)
+        self.actions.append(help_plugin_menu)
 
         self.first_start = True
 
     def show_help_website(self) -> None:
         """Open the online documentation in the user language when available."""
-        locale = self.locale if self.locale in self.help_languages else "en"
-        QDesktopServices.openUrl(QUrl(f"{self.help_url_website}{locale}/{self.help_version}/"))
+        language = f"{self.locale}/" if self.locale in self.help_languages else ""
+        QDesktopServices.openUrl(QUrl(f"{self.help_url_website}{language}"))
 
     def remove_config_file(self) -> None:
         """Restore default settings (formerly: delete settings.json)."""
@@ -227,6 +222,10 @@ class OsmAndBridge:
                 return True
         return False
 
+    def _log_error(self, message: str) -> None:
+        """Log an error without stopping the import (the details are logged by the import function)."""
+        self.log(message=message, log_level=Qgis.Critical)
+
     def _push_error(self, message: str) -> None:
         """Clear the message bar, then log and show a critical message."""
         PlgLogger.clear_message_bar()
@@ -234,15 +233,6 @@ class OsmAndBridge:
 
     def run(self) -> None:
         """Launch import dialog and import OsmAnd data if found."""
-        msgbox_setting(
-            "hide_unstable_warning_message",
-            self.tr("Warning"),
-            self.tr(
-                "This plugin uses experimental libraries to access devices (MTP protocol). "
-                "\nIn rare cases, it can cause Qgis to crash."
-            ),
-        )
-
         self.dlg_import = OsmAndBridgeImportDialog()
 
         # On Windows, comtypes may have just been installed: show message and stop
@@ -273,9 +263,11 @@ class OsmAndBridge:
         self.extent = QgsRectangle()
         self.extent.setMinimal()
 
-        # sets the project CRS
+        # OsmAnd data are in WGS 84: use it as project CRS only for a new, empty project,
+        # never change the CRS of a project the user already works in
         self.crs = QgsCoordinateReferenceSystem.fromEpsgId(4326)
-        self.project.setCrs(self.crs)
+        if not self.project.mapLayers() or not self.project.crs().isValid():
+            self.project.setCrs(self.crs)
 
         # time used to name the gpkg, and the project if not already set
         now = datetime.now().strftime("%Y%m%d-%Hh%Mm%Ss")
@@ -292,7 +284,7 @@ class OsmAndBridge:
         self.dest_gpkg = f"{self.dlg_import.QgsFW_dest_path.filePath()}/{now}_OsmAnd_bridge.gpkg"
 
         # Create dest directory if not exists
-        os.makedirs(os.path.dirname(f"{self.dlg_import.QgsFW_dest_path.filePath()}"), exist_ok=True)
+        os.makedirs(self.dlg_import.QgsFW_dest_path.filePath(), exist_ok=True)
 
         # Work around to create GPKG file (with an empty table that will be removed)
         # see https://gis.stackexchange.com/a/417950
@@ -310,6 +302,9 @@ class OsmAndBridge:
             os.makedirs(f"{self.dlg_import.QgsFW_dest_path.filePath()}/avnotes", exist_ok=True)
             import_avnotes(self, f"{self.osmand_root_path}/avnotes/")
 
+        # files that could not be imported: the import goes on with the next files
+        failed = []
+
         # favorites gpx files: one per favorites group (favorites.gpx, favorites-<group>.gpx...)
         if self.dlg_import.cB_favorites.isChecked():
             for favorites_file in find_favorites_files(self.osmand_root_path):
@@ -318,10 +313,10 @@ class OsmAndBridge:
                     message=self.tr("Importing favorites ({file})").format(file=file), log_level=Qgis.Info, push=True
                 )
                 if not import_gpx_track_file(self, str(favorites_file)):
-                    self._push_error(
+                    self._log_error(
                         self.tr("Something went wrong while importing favorites ({file})").format(file=file)
                     )
-                    return
+                    failed.append(file)
         PlgLogger.clear_message_bar()
 
         # itinerary gpx file
@@ -329,8 +324,8 @@ class OsmAndBridge:
             file = "itinerary.gpx"
             self.log(message=self.tr("Importing itinerary ({file})").format(file=file), log_level=Qgis.Info, push=True)
             if not import_gpx_track_file(self, f"{self.osmand_root_path}/{file}"):
-                self._push_error(self.tr("Something went wrong while importing itinerary ({file})").format(file=file))
-                return
+                self._log_error(self.tr("Something went wrong while importing itinerary ({file})").format(file=file))
+                failed.append(file)
         PlgLogger.clear_message_bar()
 
         # selected gpx track files
@@ -350,10 +345,8 @@ class OsmAndBridge:
             result = import_gpx_track_file(self, gpx_file)
             progress.setValue(j)
             if not result:
-                self._push_error(
-                    self.tr("Something went wrong while importing {track}").format(track=track_item.text())
-                )
-                return
+                self._log_error(self.tr("Something went wrong while importing {track}").format(track=track_item.text()))
+                failed.append(f"tracks/rec/{track_item.text()}")
         PlgLogger.clear_message_bar()
 
         # map background, only if the project has no OSM tile layer yet
@@ -385,14 +378,24 @@ class OsmAndBridge:
         except Exception:
             pass
 
-        # success message
+        # final message
         PlgLogger.clear_message_bar()
-        self.log(
-            message="♪♫ This is the End, my only friend, the End ♫♪ ",
-            log_level=Qgis.Success,
-            push=True,
-            duration=0,
-        )
+        if failed:
+            self.log(
+                message=self.tr("{count} file(s) could not be imported, see the log for details: {files}").format(
+                    count=len(failed), files=", ".join(failed)
+                ),
+                log_level=Qgis.Warning,
+                push=True,
+                duration=0,
+            )
+        else:
+            self.log(
+                message="♪♫ This is the End, my only friend, the End ♫♪ ",
+                log_level=Qgis.Success,
+                push=True,
+                duration=0,
+            )
 
         # close dialog and save project
         self.dlg_import.close()

@@ -126,6 +126,10 @@
         <translation>αγαπημένα</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Βοήθεια</translation>
+    </message>
+    <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>Εισαγωγή ιχνών, αγαπημένων, δρομολογίου και σημειώσεων AV</translation>
     </message>
@@ -230,6 +234,10 @@ In rare cases, it can cause Qgis to crash.</source>
     <message>
         <source>{count} AV note(s) without location in their file name, not imported: {files}</source>
         <translation>{count} οπτικοακουστικές σημειώσεις χωρίς θέση στο όνομα αρχείου δεν εισήχθησαν: {files}</translation>
+    </message>
+    <message>
+        <source>{count} file(s) could not be imported, see the log for details: {files}</source>
+        <translation>Δεν ήταν δυνατή η εισαγωγή {count} αρχείου(-ων), δείτε το αρχείο καταγραφής για λεπτομέρειες: {files}</translation>
     </message>
 </context>
 <context>

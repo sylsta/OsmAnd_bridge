@@ -126,6 +126,10 @@
         <translation>избранное</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>Справка</translation>
+    </message>
+    <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>Импорт треков, избранного, маршрутов и AV-заметок</translation>
     </message>
@@ -230,6 +234,10 @@ In rare cases, it can cause Qgis to crash.</source>
     <message>
         <source>{count} AV note(s) without location in their file name, not imported: {files}</source>
         <translation>Аудиовизуальные заметки без координат в имени файла не импортированы ({count}): {files}</translation>
+    </message>
+    <message>
+        <source>{count} file(s) could not be imported, see the log for details: {files}</source>
+        <translation>Не удалось импортировать файлы ({count}), подробности в журнале: {files}</translation>
     </message>
 </context>
 <context>

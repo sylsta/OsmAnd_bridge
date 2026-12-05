@@ -22,8 +22,6 @@
  ***************************************************************************/
 """
 
-import datetime as dt
-import glob
 import os
 import platform
 import subprocess
@@ -33,7 +31,7 @@ import tempfile
 from qgis.core import Qgis, QgsMessageLog
 from qgis.gui import QgsFileWidget
 from qgis.PyQt import QtWidgets, uic
-from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtCore import QCoreApplication, Qt
 from qgis.PyQt.QtGui import QGuiApplication
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
@@ -53,6 +51,7 @@ from ..__about__ import DIR_PLUGIN_ROOT
 from ..core.avnotes import media_type_from_file_name
 from ..core.favorites import find_favorites_files
 from ..core.osmand_locator import describe_candidate, find_osmand_candidates, format_modification_time
+from ..core.tracks import find_recorded_tracks, human_readable_size
 from ..toolbelt.msgbox import msgbox_setting
 from ..toolbelt.preferences import PlgOptionsManager
 
@@ -63,8 +62,15 @@ MTPClient = None
 if platform.system() == "Linux":
     try:
         from ..extra_packages.mtp_access_kio_gvfs.mtp_access_kio_gvfs import MTPClient
-    except Exception:
+    except Exception as _mtp_import_error:
         MTPClient = None
+        # Log the actual error: otherwise the device mode silently finds nothing
+        QgsMessageLog.logMessage(
+            f"OsmAnd bridge: mtp_access_kio_gvfs import failed — "
+            f"{type(_mtp_import_error).__name__}: {_mtp_import_error}",
+            "OsmAnd bridge",
+            level=Qgis.Warning,
+        )
 elif platform.system() == "Windows":
     try:
         from ..extra_packages.mtp_access_windows.mtp_access_windows import MTPClient
@@ -103,6 +109,19 @@ def _qmessagebox_set_buttons_ok(msg):
         msg.setStandardButtons(QMessageBox.StandardButton.Ok)
     except AttributeError:  # Qt5
         msg.setStandardButtons(QMessageBox.Ok)
+
+
+class SortableTableItem(QTableWidgetItem):
+    """Table item shown as text but sorted by a separate key (e.g. a size in bytes)."""
+
+    def __init__(self, text: str, sort_key):
+        super().__init__(text)
+        self.sort_key = sort_key
+
+    def __lt__(self, other):
+        if isinstance(other, SortableTableItem):
+            return self.sort_key < other.sort_key
+        return super().__lt__(other)
 
 
 class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
@@ -679,7 +698,16 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
     # UI helpers
     # ------------------------------------------------------------------
 
-    def on_radio_button_toggled(self):
+    def on_radio_button_toggled(self, checked: bool = True):
+        """Switch between local directory and device mode.
+
+        Both radio buttons are connected: switching mode emits toggled(False) for
+        the button being unchecked, then toggled(True) for the other one. Only the
+        latter is handled, otherwise the device list (slow MTP access) would be
+        built twice and the MTP warning shown twice.
+        """
+        if not checked:
+            return
         self.label.show()
         self.clear_UI_items()
         if self.rBdir.isChecked():
@@ -707,6 +735,17 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                     "You can use the left button to refresh devices list."
                     "</span></p></body></html>"
                 )
+            )
+            # MTP access is only used in device mode: warn here, not when the import dialog opens.
+            # "OsmAndBridge" context: these strings are already translated in that context.
+            msgbox_setting(
+                "hide_unstable_warning_message",
+                QCoreApplication.translate("OsmAndBridge", "Warning"),
+                QCoreApplication.translate(
+                    "OsmAndBridge",
+                    "This plugin uses experimental libraries to access devices (MTP protocol). "
+                    "\nIn rare cases, it can cause Qgis to crash.",
+                ),
             )
             self.list_MTP_Devices()
 
@@ -766,16 +805,16 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         if not os.path.isdir(self.QgsFW_osmand_root_path.filePath()):
             QgsMessageLog.logMessage(self.tr("Not a valid directory."), self.plugin_name, level=Qgis.Critical)
         else:
-            # Tracks table
+            # Tracks table: tracks/rec and its monthly sub-folders (e.g. tracks/rec/2026-12/)
             try:
                 if not os.path.isdir(f"{self.QgsFW_osmand_root_path.filePath()}/tracks/rec/"):
                     QgsMessageLog.logMessage(
                         self.tr("No valid OsmAnd tracks path."), self.plugin_name, level=Qgis.Critical
                     )
                 else:
-                    pattern = f"{self.QgsFW_osmand_root_path.filePath()}/tracks/rec/*.gpx"
-                    if len(glob.glob(pattern)) >= 0:
-                        self.get_gpx_file_information(pattern)
+                    tracks = find_recorded_tracks(self.QgsFW_osmand_root_path.filePath())
+                    if tracks:
+                        self.fill_tracks_table(tracks)
                         self.tW_tracks.setEnabled(True)
                         self.tW_tracks.resizeColumnsToContents()
                         self.clearPB.setEnabled(True)
@@ -784,8 +823,14 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                         QgsMessageLog.logMessage(
                             self.tr("Found gpx file(s) to import."), self.plugin_name, level=Qgis.Info
                         )
-            except Exception:
-                QgsMessageLog.logMessage(self.tr("No gpx file to import."), self.plugin_name, level=Qgis.Warning)
+                    else:
+                        QgsMessageLog.logMessage(
+                            self.tr("No gpx file to import."), self.plugin_name, level=Qgis.Warning
+                        )
+            except Exception as err:
+                QgsMessageLog.logMessage(
+                    f"{self.tr('No gpx file to import.')} ({err})", self.plugin_name, level=Qgis.Warning
+                )
 
             # Favorites checkbox — one file per favorites group under favorites/
             favorites_files = find_favorites_files(self.QgsFW_osmand_root_path.filePath())
@@ -834,34 +879,25 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
 
         self.enable_ok_button()
 
-    def get_gpx_file_information(self, pattern: str) -> None:
+    def fill_tracks_table(self, tracks: list) -> None:
+        """Fill the track table, one row per recorded track.
+
+        Sorting is disabled while filling: with sorting on, Qt may move a row as
+        soon as one of its cells is set, and the next cells would then end up in
+        another row (see QTableWidget.setItem() documentation).
+
+        :param tracks: RecordedTrack list (see core.tracks)
         """
-        List files matching *pattern* and populate the track table.
-
-        :param pattern: A glob pattern with directory (e.g. '/home/user/test/*.gpx').
-        :type pattern: str
-        """
-        for f in glob.glob(pattern):
-            st = os.stat(f)
-            self.add_gpx_file_table_row(
-                [
-                    os.path.basename(f),
-                    self.human_readable_filesize(os.path.getsize(f)),
-                    str(dt.datetime.fromtimestamp(st.st_mtime)),
-                ]
-            )
-
-    def add_gpx_file_table_row(self, row_data) -> None:
-        row = self.tW_tracks.rowCount()
-        self.tW_tracks.setRowCount(row + 1)
-        col = 0
-        for item in row_data:
-            cell = QTableWidgetItem(str(item))
-            self.tW_tracks.setItem(row, col, cell)
-            col += 1
-
-    def human_readable_filesize(self, bytes: int, units=[" bytes", " KB", " MB", " GB", " TB", " PB", " EB"]) -> str:
-        return str(bytes) + units[0] if bytes < 1024 else self.human_readable_filesize(bytes >> 10, units[1:])
+        sorting = self.tW_tracks.isSortingEnabled()
+        self.tW_tracks.setSortingEnabled(False)
+        for track in tracks:
+            row = self.tW_tracks.rowCount()
+            self.tW_tracks.setRowCount(row + 1)
+            # the name is the path relative to tracks/rec, e.g. "2026-12/2026-12-05_16-55_Sat.gpx"
+            self.tW_tracks.setItem(row, 0, SortableTableItem(track.relative_path, track.relative_path.lower()))
+            self.tW_tracks.setItem(row, 1, SortableTableItem(human_readable_size(track.size), track.size))
+            self.tW_tracks.setItem(row, 2, SortableTableItem(track.modified_text, track.modified))
+        self.tW_tracks.setSortingEnabled(sorting)
 
     def enable_ok_button(self):
         flag = False

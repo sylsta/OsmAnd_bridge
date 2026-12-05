@@ -126,6 +126,10 @@
         <translation>收藏</translation>
     </message>
     <message>
+        <source>Help</source>
+        <translation>帮助</translation>
+    </message>
+    <message>
         <source>Import tracks, favorites, itinerary and AV notes</source>
         <translation>导入轨迹、收藏夹、行程和视听笔记</translation>
     </message>
@@ -230,6 +234,10 @@ In rare cases, it can cause Qgis to crash.</source>
     <message>
         <source>{count} AV note(s) without location in their file name, not imported: {files}</source>
         <translation>{count} 个视听笔记的文件名中没有位置信息，未导入：{files}</translation>
+    </message>
+    <message>
+        <source>{count} file(s) could not be imported, see the log for details: {files}</source>
+        <translation>{count} 个文件无法导入，详情请查看日志：{files}</translation>
     </message>
 </context>
 <context>

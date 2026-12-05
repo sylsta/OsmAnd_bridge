@@ -34,6 +34,15 @@ Unreleased
 
 ### Fixed
 
+- Recorded tracks stored by OsmAnd in monthly sub-folders (`tracks/rec/2026-12/`) are listed and imported
+- Track table: rows could get mixed up while filling it with sorting enabled; the size column is sorted by size
+- The project CRS is set to WGS 84 only for an empty project, no longer forced on the user's project
+- The plugin no longer changes the global QGIS map tip delay setting at start-up
+- Photo map tips use a valid file URL (Windows paths, spaces in file names)
+- MTP access on Linux with Python < 3.10 (postponed annotations); minimum QGIS version set to 3.22
+- A file that cannot be imported no longer stops the import: the others are imported, failures are listed at the end and their cause is logged
+- The MTP warning is shown when choosing the device mode, and only once; the device list is no longer built twice when switching mode
+- Help menu entries enabled (online documentation, in French or English)
 - Translations: layer and group names (Tracks, Waypoints, Audio notes, Favorites...) were never translated, their strings being in an empty context of the .ts files; messages built with f-strings could not be translated; the Greek translation was never loaded (`gr` instead of `el`)
 - Translations completed for the settings page, the OsmAnd folder choice and the new messages, in the 8 languages; obsolete entries removed
 - Layer tree groups (Tracks, favorites, Itinerary, Audiovisual notes, Map background...) already in the project are reused instead of being created again, even if empty or moved inside another group; the OpenStreetMap background is not added again if the project already has it

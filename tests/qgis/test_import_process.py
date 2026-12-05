@@ -14,7 +14,17 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-from qgis.core import QgsField, QgsFields, QgsProject, QgsRectangle, QgsVectorLayer, QgsWkbTypes
+from qgis.core import (
+    QgsExpression,
+    QgsExpressionContext,
+    QgsFeature,
+    QgsField,
+    QgsFields,
+    QgsProject,
+    QgsRectangle,
+    QgsVectorLayer,
+    QgsWkbTypes,
+)
 from qgis.PyQt.QtCore import QVariant
 from qgis.testing import start_app
 
@@ -22,6 +32,7 @@ start_app()
 
 from OsmAnd_bridge.core.geopackage import create_empty_gpkg_layer  # noqa: E402
 from OsmAnd_bridge.core.import_process import (  # noqa: E402
+    PHOTO_URL_EXPRESSION,
     get_or_create_group,
     import_avnotes,
     import_gpx_track_file,
@@ -191,6 +202,38 @@ class TestImportAvNotes(unittest.TestCase):
         copied = sorted(p.name for p in Path(self.tmp_dir.name, "avnotes").iterdir())
         self.assertNotIn("Audio_2026-11-28_12-15-00.3gp", copied)
         self.assertEqual(len(copied), 5)
+
+
+class TestPhotoMapTip(unittest.TestCase):
+    """The photo map tip needs a valid file URL on every platform."""
+
+    def url(self, full_path: str) -> str:
+        fields = QgsFields()
+        fields.append(QgsField("full_path", QVariant.String))
+        feature = QgsFeature(fields)
+        feature.setAttribute("full_path", full_path)
+        context = QgsExpressionContext()
+        context.setFields(fields)
+        context.setFeature(feature)
+        expression = QgsExpression(PHOTO_URL_EXPRESSION)
+        value = expression.evaluate(context)
+        self.assertFalse(expression.hasEvalError(), expression.evalErrorString())
+        return value
+
+    def test_linux(self):
+        self.assertEqual(
+            self.url("/home/me/OsmAnd/avnotes/Mon rond-point Photo_2026.jpg"),
+            "file:///home/me/OsmAnd/avnotes/Mon%20rond-point%20Photo_2026.jpg",
+        )
+
+    def test_windows(self):
+        self.assertEqual(
+            self.url("C:/Users/me/avnotes/xVygQgkE--.1.jpg"), "file:///C:/Users/me/avnotes/xVygQgkE--.1.jpg"
+        )
+        self.assertEqual(self.url("C:\\Users\\me\\a b.jpg"), "file:///C:/Users/me/a%20b.jpg")
+
+    def test_special_characters(self):
+        self.assertEqual(self.url("/tmp/50%#1.jpg"), "file:///tmp/50%25%231.jpg")
 
 
 if __name__ == "__main__":
