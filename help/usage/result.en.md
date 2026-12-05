@@ -5,13 +5,13 @@
 ```
 <destination folder>/
 ├── YYYYMMDD-HHhMMmSSs_OsmAnd_bridge.gpkg   ← all imported layers
-├── YYYYMMDD-HHhMMmSSs_OsmAnd_bridge.qgz    ← QGIS project, if it had not been saved yet
 └── avnotes/                                ← copy of the audio, video and photo notes
 ```
 
 - Each import creates a new **GeoPackage**, named after the date and time of the import.
-- The layers are added to the current project. If this project has already been saved, it is saved
-  again; otherwise it is saved in the destination folder, named after the date and time of the import.
+- The layers are added to the current project, which is **not saved**: save it when you want. If you
+  close the project or open another one during the import, the import is cancelled and nothing is added
+  to the new project; the data already written stay in the GeoPackage.
 - If the project is empty, its coordinate reference system is set to **WGS 84 (EPSG:4326)**, the one
   of OsmAnd data. The CRS of a project that already has layers is not changed: QGIS reprojects the
   imported layers on the fly.
@@ -39,7 +39,8 @@
 - Only non-empty layers are created.
 - Groups that already exist in the project are reused, even if you moved them inside another group:
   a second import adds its layers to the same groups. Group names follow the language of QGIS.
-- The map is zoomed on the imported data.
+- If the project had no layers, the map is zoomed on the imported data. Otherwise the final message
+  offers a **Zoom to the imported data** button: the map does not move while you work.
 - Tracks, favorites and map markers keep the colour chosen in OsmAnd, and tracks their width (see
   [Imported data](data.md)).
 
@@ -64,6 +65,10 @@ The layers have:
   the default application of your system;
 - for photos, a **map tip** that shows the photo when the mouse hovers over a point. Turn map tips on
   with **View → Show Map Tips**.
+
+The **Open file** action and the photo map tip look for the file next to the GeoPackage
+(`relative_path`): they still work when the destination folder is moved or copied to another computer,
+as long as the GeoPackage and `avnotes/` stay together.
 
 ## OpenStreetMap background
 

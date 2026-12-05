@@ -20,6 +20,9 @@ Unreleased
 
 ### Changed
 
+- The project is no longer saved by the import (before and after it): the layers are added, the user saves the project when he wants
+- The map is zoomed on the imported data only in a project that had no layers; otherwise the final message offers a "Zoom to the imported data" button
+- The "Open file" action and the photo map tip of AV notes find the file next to the GeoPackage (`relative_path`): they still work after moving the destination folder
 - Documentation rewritten and published on Read the Docs in 9 languages (English, Arabic, Chinese, French, Greek, Italian, Portuguese, Russian, Spanish), with a contributor guide; MkDocs pinned below 2
 - The favorites layer tree group is named `Favorites` (translated, e.g. `Favoris`) instead of `favorites`; a `favorites` group from an earlier import is renamed
 - The import runs in the background (QGIS task): QGIS stays usable, with a progress bar and a Cancel button; layers already imported are kept when cancelling
@@ -31,6 +34,8 @@ Unreleased
 - "Select all" is greyed out when every track is selected, "Clear selection" when none is; a click in the tracks table selects the whole row
 ### Fixed
 
+- Closing the project or opening another one during the (background) import overwrote the file of the first project with the second one: the import is now cancelled, and nothing is added to the new project
+- The zoom on the imported data used their WGS 84 extent in the CRS of the map: wrong place for a project in another CRS (e.g. Lambert 93)
 - Windows: comtypes is shipped with the plugin (`extra_packages/vendor`, version 1.5.0, MIT licence) instead of being installed with pip when the import window opens. This removes the installation prompt, the QGIS restart, and the endless "restart QGIS" message after a failed installation. The MTP access module is loaded at the first use of the device mode, no longer when QGIS starts; the WPD DLLs are found through `%SystemRoot%`
 - KDE: the dates of the phone files were not read when KDE is not in English (kioclient5 writes localized month names): it now runs with `LC_TIME=C`. A track still without a date is copied to read it, so the date column is never empty
 

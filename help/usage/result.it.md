@@ -5,14 +5,13 @@
 ```
 <cartella di destinazione>/
 ├── AAAAMMGG-HHhMMmSSs_OsmAnd_bridge.gpkg   ← tutti i layer importati
-├── AAAAMMGG-HHhMMmSSs_OsmAnd_bridge.qgz    ← progetto QGIS, se non era ancora stato salvato
 └── avnotes/                                ← copia delle note audio, video e foto
 ```
 
 - Ogni importazione crea un nuovo **GeoPackage**, chiamato con la data e l'ora dell'importazione.
-- I layer sono aggiunti al progetto corrente. Se il progetto era già stato salvato, viene salvato di
-  nuovo; altrimenti viene salvato nella cartella di destinazione, con la data e l'ora dell'importazione
-  come nome.
+- I layer vengono aggiunti al progetto corrente, che **non viene salvato**: salvatelo quando volete. Se
+  chiudete il progetto o ne aprite un altro durante l'importazione, l'importazione viene annullata e
+  nulla viene aggiunto al nuovo progetto; i dati già scritti restano nel GeoPackage.
 - Se il progetto è vuoto, il suo sistema di riferimento delle coordinate diventa **WGS 84
   (EPSG:4326)**, quello dei dati di OsmAnd. Il SR di un progetto che contiene già dei layer non viene
   modificato: QGIS riproietta al volo i layer importati.
@@ -41,7 +40,8 @@
 - I gruppi già presenti nel progetto vengono riutilizzati, anche se li avete spostati in un altro
   gruppo: una seconda importazione aggiunge i suoi layer negli stessi gruppi. I nomi dei gruppi seguono
   la lingua di QGIS.
-- La mappa è centrata sui dati importati.
+- Se il progetto non aveva layer, la mappa viene zoomata sui dati importati. Altrimenti il messaggio
+  finale propone un pulsante **Zoom sui dati importati**: la mappa non si sposta mentre lavorate.
 - Tracce, preferiti e marcatori mantengono il colore scelto in OsmAnd, e le tracce il loro spessore (vedi
   [Dati importati](data.md)).
 
@@ -66,6 +66,10 @@ I layer hanno:
   file con l'applicazione predefinita del sistema;
 - per le foto, un **suggerimento della mappa** che mostra la foto quando il mouse passa su un punto.
   Attivate i suggerimenti con **Visualizza → Mostra suggerimenti mappa**.
+
+L'azione **Apri file** e il suggerimento delle foto cercano il file accanto al GeoPackage
+(`relative_path`): funzionano ancora quando la cartella di destinazione viene spostata o copiata su un
+altro computer, purché il GeoPackage e `avnotes/` restino insieme.
 
 ## Sfondo OpenStreetMap
 

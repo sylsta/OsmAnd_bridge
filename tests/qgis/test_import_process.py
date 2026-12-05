@@ -30,6 +30,7 @@ start_app()
 
 from OsmAnd_bridge.core.geopackage import create_empty_geopackage  # noqa: E402
 from OsmAnd_bridge.core.import_process import (  # noqa: E402
+    AVNOTE_PATH_EXPRESSION,
     GPX_KIND_TRACK,
     PHOTO_URL_EXPRESSION,
     get_or_create_group,
@@ -247,6 +248,29 @@ class TestImportAvNotes(unittest.TestCase):
         self.assertNotIn("Audio_2026-11-28_12-15-00.3gp", copied)
         self.assertEqual(len(copied), 5)
 
+    def test_note_path_follows_the_geopackage(self):
+        """Map tips and actions find the note next to the GeoPackage, even after moving the folder."""
+        import shutil
+
+        from qgis.core import QgsExpressionContextUtils
+
+        import_avnotes(self.plugin, str(DIR_OSMAND_FILES / "avnotes"))
+        moved = Path(self.tmp_dir.name, "moved")
+        moved.mkdir()
+        shutil.copy(self.dest_gpkg, moved / "copy.gpkg")
+        shutil.copytree(Path(self.tmp_dir.name, "avnotes"), moved / "avnotes")
+
+        layer = QgsVectorLayer(f"{moved / 'copy.gpkg'}|layername=picture", "picture", "ogr")
+        feature = next(layer.getFeatures())
+        context = QgsExpressionContext()
+        context.appendScope(QgsExpressionContextUtils.layerScope(layer))
+        context.setFeature(feature)
+        expression = QgsExpression(AVNOTE_PATH_EXPRESSION)
+        path = expression.evaluate(context)
+        self.assertFalse(expression.hasEvalError(), expression.evalErrorString())
+        self.assertEqual(Path(path), moved / "avnotes" / feature["filename"])
+        self.assertNotEqual(Path(feature["full_path"]).parent.parent, moved)  # full_path is the old place
+
 
 class TestPhotoMapTip(unittest.TestCase):
     """The photo map tip needs a valid file URL on every platform."""
@@ -254,8 +278,9 @@ class TestPhotoMapTip(unittest.TestCase):
     def url(self, full_path: str) -> str:
         fields = QgsFields()
         fields.append(new_field("full_path", "string"))
+        fields.append(new_field("relative_path", "string"))
         feature = QgsFeature(fields)
-        feature.setAttribute("full_path", full_path)
+        feature.setAttribute("full_path", full_path)  # no layer in this context: full_path is used
         context = QgsExpressionContext()
         context.setFields(fields)
         context.setFeature(feature)

@@ -79,12 +79,27 @@ from .tracks import SOURCE_PROPERTY
 
 SVG_MARKERS_DIR = DIR_PLUGIN_ROOT / "resources" / "svg_markers"
 
+# Path of an AV note file. "relative_path" ("./avnotes/<file>") is relative to the folder of
+# the GeoPackage, given by layer_property(@layer, 'path'): the links still work when the
+# destination folder is moved, or opened on another computer. "full_path" (absolute, as
+# written at import time) is used when there is no layer (e.g. outside a map tip or action).
+# No backslash in regular expressions: separators are turned into "/" first.
+AVNOTE_PATH_EXPRESSION = (
+    "coalesce("
+    'CASE WHEN @layer IS NULL THEN NULL WHEN "relative_path" IS NULL THEN NULL '
+    "ELSE regexp_replace(replace(layer_property(@layer, 'path'), '\\\\', '/'), '[^/]*$', '') "
+    "|| regexp_replace(\"relative_path\", '^[.]/', '') END, "
+    '"full_path")'
+)
+
 # Photo map tip. The image source must be a file URL: "file:///C:/..." on Windows,
 # "file:///home/..." elsewhere, with "%", spaces and "#" encoded (file names such as
 # "Mon rond-point Photo_2026-12-05_16-55-00_xVygQgkE--.jpg" hold spaces).
 PHOTO_URL_EXPRESSION = (
-    "'file://' || if(left(\"full_path\", 1) = '/', '', '/') || "
-    "replace(replace(replace(replace(\"full_path\", '\\\\', '/'), '%', '%25'), ' ', '%20'), '#', '%23')"
+    "with_variable('avnote_path', "
+    + AVNOTE_PATH_EXPRESSION
+    + ", 'file://' || if(left(@avnote_path, 1) = '/', '', '/') || "
+    "replace(replace(replace(replace(@avnote_path, '\\\\', '/'), '%', '%25'), ' ', '%20'), '#', '%23'))"
 )
 MAP_TIP_TEMPLATE = (
     """
@@ -471,7 +486,9 @@ def _apply_avnote_style(layer, style: str) -> None:
         layer.setMapTipTemplate(MAP_TIP_TEMPLATE)
 
     # action to open the note file
-    action = QgsAction(QgsAction.OpenUrl, QCoreApplication.translate("OsmAndBridge", "Open file"), '[% "full_path" %]')
+    action = QgsAction(
+        QgsAction.OpenUrl, QCoreApplication.translate("OsmAndBridge", "Open file"), f"[% {AVNOTE_PATH_EXPRESSION} %]"
+    )
     scopes = {"Field", "Canvas", "Form", "Layer", "Feature"}
     action.setActionScopes(scopes)
     action_manager = layer.actions()

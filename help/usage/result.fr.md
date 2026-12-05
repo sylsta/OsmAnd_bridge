@@ -5,14 +5,13 @@
 ```
 <dossier de destination>/
 ├── AAAAMMJJ-HHhMMmSSs_OsmAnd_bridge.gpkg   ← toutes les couches importées
-├── AAAAMMJJ-HHhMMmSSs_OsmAnd_bridge.qgz    ← projet QGIS, s'il n'était pas encore enregistré
 └── avnotes/                                ← copie des notes audio, vidéo et photo
 ```
 
 - Chaque import crée un nouveau **GeoPackage**, nommé d'après la date et l'heure de l'import.
-- Les couches sont ajoutées au projet en cours. Si ce projet a déjà été enregistré, il est enregistré
-  à nouveau ; sinon il est enregistré dans le dossier de destination, nommé d'après la date et l'heure
-  de l'import.
+- Les couches sont ajoutées au projet courant, qui n'est **pas enregistré** : enregistrez-le quand vous
+  le souhaitez. Si vous fermez le projet ou en ouvrez un autre pendant l'import, l'import est annulé et
+  rien n'est ajouté au nouveau projet ; les données déjà écrites restent dans le GeoPackage.
 - Si le projet est vide, son système de coordonnées de référence est défini en **WGS 84 (EPSG:4326)**,
   celui des données OsmAnd. Le SCR d'un projet qui contient déjà des couches n'est pas modifié : QGIS
   reprojette les couches importées à la volée.
@@ -41,7 +40,9 @@
 - Les groupes qui existent déjà dans le projet sont réutilisés, même si vous les avez déplacés dans un
   autre groupe : un second import ajoute ses couches dans les mêmes groupes. Les noms des groupes
   suivent la langue de QGIS.
-- La carte est zoomée sur les données importées.
+- Si le projet n'avait aucune couche, la carte est zoomée sur les données importées. Sinon, le message
+  final propose un bouton **Zoomer sur les données importées** : la carte ne bouge pas pendant que vous
+  travaillez.
 - Les traces, favoris et marqueurs gardent la couleur choisie dans OsmAnd, et les traces leur épaisseur
   (voir [Données importées](data.md)).
 
@@ -66,6 +67,10 @@ Les couches ont :
   le fichier avec l'application par défaut de votre système ;
 - pour les photos, une **info-bulle** qui affiche la photo quand la souris survole un point. Activez les
   info-bulles avec **Vue → Afficher les info-bulles**.
+
+L'action **Ouvrir le fichier** et l'info-bulle des photos cherchent le fichier à côté du GeoPackage
+(`relative_path`) : elles fonctionnent encore quand le dossier de destination est déplacé ou copié sur
+un autre ordinateur, tant que le GeoPackage et `avnotes/` restent ensemble.
 
 ## Fond OpenStreetMap
 

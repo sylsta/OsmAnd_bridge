@@ -5,13 +5,13 @@
 ```
 <carpeta de destino>/
 ├── AAAAMMDD-HHhMMmSSs_OsmAnd_bridge.gpkg   ← todas las capas importadas
-├── AAAAMMDD-HHhMMmSSs_OsmAnd_bridge.qgz    ← proyecto de QGIS, si aún no se había guardado
 └── avnotes/                                ← copia de las notas de audio, vídeo y foto
 ```
 
 - Cada importación crea un nuevo **GeoPackage**, nombrado según la fecha y la hora de la importación.
-- Las capas se añaden al proyecto actual. Si este proyecto ya se había guardado, se guarda de nuevo; si
-  no, se guarda en la carpeta de destino, con la fecha y la hora de la importación como nombre.
+- Las capas se añaden al proyecto actual, que **no se guarda**: guárdelo cuando quiera. Si cierra el
+  proyecto o abre otro durante la importación, la importación se cancela y no se añade nada al nuevo
+  proyecto; los datos ya escritos permanecen en el GeoPackage.
 - Si el proyecto está vacío, su sistema de referencia de coordenadas pasa a ser **WGS 84 (EPSG:4326)**,
   el de los datos de OsmAnd. El SRC de un proyecto que ya tiene capas no se modifica: QGIS reproyecta
   las capas importadas al vuelo.
@@ -40,7 +40,8 @@
 - Los grupos que ya existen en el proyecto se reutilizan, aunque los haya movido dentro de otro grupo:
   una segunda importación añade sus capas a los mismos grupos. Los nombres de los grupos siguen el
   idioma de QGIS.
-- El mapa se centra en los datos importados.
+- Si el proyecto no tenía capas, el mapa se acerca a los datos importados. Si no, el mensaje final
+  ofrece un botón **Zoom a los datos importados**: el mapa no se mueve mientras trabaja.
 - Las trazas, los favoritos y los marcadores conservan el color elegido en OsmAnd, y las trazas su grosor
   (véase [Datos importados](data.md)).
 
@@ -65,6 +66,10 @@ Las capas tienen:
   archivo con la aplicación predeterminada de su sistema;
 - para las fotos, un **aviso del mapa** que muestra la foto cuando el ratón pasa sobre un punto. Active
   los avisos del mapa con **Ver → Mostrar avisos del mapa**.
+
+La acción **Abrir archivo** y la información emergente de las fotos buscan el archivo junto al
+GeoPackage (`relative_path`): siguen funcionando cuando la carpeta de destino se mueve o se copia a otro
+ordenador, siempre que el GeoPackage y `avnotes/` permanezcan juntos.
 
 ## Fondo OpenStreetMap
 

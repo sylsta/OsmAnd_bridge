@@ -33,8 +33,11 @@ from qgis.core import (
     Qgis,
     QgsApplication,
     QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsCsException,
     QgsProject,
     QgsRasterLayer,
+    QgsRectangle,
     QgsSettings,
 )
 from qgis.PyQt.QtCore import QCoreApplication, QLocale, Qt, QTranslator, QUrl
@@ -110,6 +113,8 @@ class OsmAndBridge:
         #: import running in the background (OsmAndImportTask), None when idle
         self.import_task = None
         self._progress_slot = None
+        self._project_changed = False
+        self._project_was_empty = False
 
         # Add a toolbar
         self.toolbar = self.iface.addToolBar("OsmAnd bridge")
@@ -211,6 +216,7 @@ class OsmAndBridge:
             self.import_task.on_finished = None
             self.import_task.cancel()
             self.import_task = None
+            self._disconnect_project()
 
         if self.options_factory is not None:
             self.iface.unregisterOptionsWidgetFactory(self.options_factory)
@@ -262,6 +268,8 @@ class OsmAndBridge:
 
         # empty extent, updated when adding layers
         self.extent = null_rectangle()
+        # a project without layers is zoomed on the imported data; another one is not moved
+        self._project_was_empty = not self.project.mapLayers()
 
         # OsmAnd data are in WGS 84: use it as project CRS only for a new, empty project,
         # never change the CRS of a project the user already works in
@@ -272,12 +280,7 @@ class OsmAndBridge:
         # time used to name the gpkg, and the project if not already set
         now = datetime.now().strftime("%Y%m%d-%Hh%Mm%Ss")
 
-        # set or get the project filename and save it before continuing
-        if self.project.fileName() == "":
-            self.qgis_project_filename = f"{self.dlg_import.QgsFW_dest_path.filePath()}/{now}_OsmAnd_bridge.qgz"
-        else:
-            self.qgis_project_filename = self.project.fileName()
-        self.project.write(self.qgis_project_filename)
+        # The project is not saved: the import only adds layers, the user saves when he wants.
 
         self.osmand_root_path = self.dlg_import.QgsFW_osmand_root_path.filePath()
         self.dest_path = self.dlg_import.QgsFW_dest_path.filePath()
@@ -307,8 +310,24 @@ class OsmAndBridge:
             self._import_finished,
             skip_layers=() if self.dlg_import.cB_track_points.isChecked() else ("track_points",),
         )
+        # the import runs in the background: if the user closes the project or opens another
+        # one meanwhile, the import is cancelled and nothing is added to the new project
+        self._project_changed = False
+        self.project.cleared.connect(self._on_project_cleared)
         task_id = QgsApplication.taskManager().addTask(self.import_task)
         self._show_import_progress(task_id)
+
+    def _on_project_cleared(self) -> None:
+        """The project was closed, or replaced by another one, during the import."""
+        self._project_changed = True
+        if self.import_task is not None:
+            self.import_task.cancel()
+
+    def _disconnect_project(self) -> None:
+        try:
+            self.project.cleared.disconnect(self._on_project_cleared)
+        except (TypeError, RuntimeError):  # not connected
+            pass
 
     def _import_jobs(self) -> list:
         """Files to import, from the choices made in the import dialog."""
@@ -389,6 +408,22 @@ class OsmAndBridge:
                 pass
             self._progress_slot = None
         PlgLogger.clear_message_bar()
+        self._disconnect_project()
+
+        if self._project_changed:
+            # never add the layers to (nor save) a project other than the one of the import
+            self.log(
+                message=self.tr(
+                    "The project was closed or replaced during the import: the imported data were not "
+                    "added to it. They are in {gpkg}."
+                ).format(gpkg=self.dest_gpkg),
+                log_level=Qgis.Warning,
+                push=True,
+                duration=0,
+            )
+            self.dlg_import.close()
+            self.dlg_import.release_device_files()
+            return
 
         warn_avnotes_without_location(outcome.avnotes_without_location)
         add_imported_layers(self, outcome.layers)
@@ -408,40 +443,57 @@ class OsmAndBridge:
                 push=True,
             )
 
-        # set map canvas extent
-        if not self.extent.isEmpty():
-            self.iface.mapCanvas().zoomToFeatureExtent(self.extent)
+        # zoom: automatic for a project that had no layers, offered for another one (the user may
+        # be working elsewhere on the map: the import ran in the background)
+        zoom = not self.extent.isEmpty()
+        if zoom and self._project_was_empty:
+            self.zoom_to_imported_data()
+            zoom = False
         self.iface.mapCanvas().refresh()
 
         # final message
         if outcome.cancelled:
-            self.log(
-                message=self.tr("Import cancelled: {count} layer(s) imported.").format(count=len(outcome.layers)),
-                log_level=Qgis.Warning,
-                push=True,
-                duration=0,
+            self._push_final_message(
+                self.tr("Import cancelled: {count} layer(s) imported.").format(count=len(outcome.layers)),
+                Qgis.Warning,
+                zoom,
             )
         elif outcome.failed:
-            self.log(
-                message=self.tr("{count} file(s) could not be imported, see the log for details: {files}").format(
+            self._push_final_message(
+                self.tr("{count} file(s) could not be imported, see the log for details: {files}").format(
                     count=len(outcome.failed), files=", ".join(outcome.failed)
                 ),
-                log_level=Qgis.Warning,
-                push=True,
-                duration=0,
+                Qgis.Warning,
+                zoom,
             )
         else:
-            self.log(
-                message="♪♫ This is the End, my only friend, the End ♫♪ ",
-                log_level=Qgis.Success,
-                push=True,
-                duration=0,
-            )
+            self._push_final_message("♪♫ This is the End, my only friend, the End ♫♪ ", Qgis.Success, zoom)
 
-        # close dialog (its temporary copy of the phone files is removed) and save project
+        # close dialog (its temporary copy of the phone files is removed)
         self.dlg_import.close()
         self.dlg_import.release_device_files()
+
+    def zoom_to_imported_data(self) -> None:
+        """Zoom the map on the data of the last import.
+
+        The extent of the imported layers is in WGS 84 (OsmAnd data): it is reprojected
+        into the CRS of the map, which may be another one (e.g. Lambert 93).
+        """
+        canvas = self.iface.mapCanvas()
+        transform = QgsCoordinateTransform(self.crs, canvas.mapSettings().destinationCrs(), self.project)
         try:
-            self.project.write(self.qgis_project_filename)
-        except Exception:
-            pass
+            extent = transform.transformBoundingBox(QgsRectangle(self.extent))
+        except QgsCsException:
+            extent = QgsRectangle(self.extent)
+        canvas.zoomToFeatureExtent(extent)
+        canvas.refresh()
+
+    def _push_final_message(self, text: str, level, zoom_button: bool) -> None:
+        """Log the end of the import and show it in the message bar, with a zoom button if asked."""
+        self.log(message=text, log_level=level)
+        message = self.iface.messageBar().createMessage(self.plugin_name, text)
+        if zoom_button:
+            button = QPushButton(self.tr("Zoom to the imported data"))
+            button.clicked.connect(self.zoom_to_imported_data)
+            message.layout().addWidget(button)
+        self.iface.messageBar().pushWidget(message, level, 0)

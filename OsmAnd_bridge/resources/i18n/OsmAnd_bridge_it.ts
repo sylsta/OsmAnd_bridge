@@ -114,6 +114,14 @@
 <context>
     <name>OsmAndBridge</name>
     <message>
+        <source>The project was closed or replaced during the import: the imported data were not added to it. They are in {gpkg}.</source>
+        <translation>Il progetto è stato chiuso o sostituito durante l'importazione: i dati importati non vi sono stati aggiunti. Si trovano in {gpkg}.</translation>
+    </message>
+    <message>
+        <source>Zoom to the imported data</source>
+        <translation>Zoom sui dati importati</translation>
+    </message>
+    <message>
         <source>An OsmAnd import is already running: wait for its end, or cancel it.</source>
         <translation>Un'importazione OsmAnd è già in corso: attendetene la fine o annullatela.</translation>
     </message>

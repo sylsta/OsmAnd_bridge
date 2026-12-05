@@ -5,13 +5,13 @@
 ```
 <pasta de destino>/
 ├── AAAAMMDD-HHhMMmSSs_OsmAnd_bridge.gpkg   ← todas as camadas importadas
-├── AAAAMMDD-HHhMMmSSs_OsmAnd_bridge.qgz    ← projeto QGIS, se ainda não tinha sido guardado
 └── avnotes/                                ← cópia das notas de áudio, vídeo e fotografia
 ```
 
 - Cada importação cria um novo **GeoPackage**, com a data e a hora da importação como nome.
-- As camadas são acrescentadas ao projeto atual. Se o projeto já tinha sido guardado, é guardado de
-  novo; caso contrário, é guardado na pasta de destino, com a data e a hora da importação como nome.
+- As camadas são adicionadas ao projeto atual, que **não é guardado**: guarde-o quando quiser. Se fechar
+  o projeto ou abrir outro durante a importação, a importação é cancelada e nada é adicionado ao novo
+  projeto; os dados já escritos ficam no GeoPackage.
 - Se o projeto estiver vazio, o seu sistema de referência de coordenadas passa a ser **WGS 84
   (EPSG:4326)**, o dos dados do OsmAnd. O SRC de um projeto que já tem camadas não é alterado: o QGIS
   reprojeta as camadas importadas em tempo real.
@@ -40,7 +40,8 @@
 - Os grupos que já existem no projeto são reutilizados, mesmo que os tenha movido para dentro de outro
   grupo: uma segunda importação acrescenta as suas camadas aos mesmos grupos. Os nomes dos grupos seguem
   o idioma do QGIS.
-- O mapa fica centrado nos dados importados.
+- Se o projeto não tinha camadas, o mapa é ampliado para os dados importados. Caso contrário, a mensagem
+  final propõe um botão **Zoom para os dados importados**: o mapa não se move enquanto trabalha.
 - Os trilhos, os favoritos e os marcadores mantêm a cor escolhida no OsmAnd, e os trilhos a sua espessura
   (ver [Dados importados](data.md)).
 
@@ -65,6 +66,10 @@ As camadas têm:
   ficheiro com a aplicação predefinida do sistema;
 - para as fotografias, uma **dica do mapa** que mostra a fotografia quando o rato passa sobre um ponto.
   Ative as dicas do mapa com **Ver → Mostrar dicas do mapa**.
+
+A ação **Abrir ficheiro** e a dica das fotografias procuram o ficheiro junto do GeoPackage
+(`relative_path`): continuam a funcionar quando a pasta de destino é movida ou copiada para outro
+computador, desde que o GeoPackage e `avnotes/` fiquem juntos.
 
 ## Fundo OpenStreetMap
 
