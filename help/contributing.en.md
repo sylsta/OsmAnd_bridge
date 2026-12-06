@@ -120,11 +120,16 @@ MkDocs is pinned below version 2, which does not work with Material.
 ## Release
 
 1. Add a `## X.Y.Z - YYYY-MM-DD` section to `CHANGELOG.md` and set `version=X.Y.Z` in `metadata.txt`.
+   Inside the section, use `Added:`, `Changed:`, `Fixed:`… lines, not `###` headings:
+   qgis-plugin-ci, which copies the last versions into the `changelog` of `metadata.txt`, ends a
+   section at the first `##`.
 2. Commit and push, wait for a green pipeline, then tag `X.Y.Z` and push the tag to GitLab Huma-Num.
 3. The CI builds the zip with [qgis-plugin-ci](https://opengisch.github.io/qgis-plugin-ci/)
-   (`package` job, zip in the job artifacts). The `release:plugins.qgis.org` job, started by hand,
-   publishes it on plugins.qgis.org (CI/CD variables `OSGEO_USER_NAME` and `OSGEO_USER_PASSWORD`,
-   protected tags).
+   (`package` job) and creates the GitLab release of the tag (`release:gitlab` job): release notes
+   taken from `CHANGELOG.md`, and a direct link to the plugin zip (the "Download" button of a job
+   zips its artifacts, hence a zip in a zip). The `release:plugins.qgis.org` job, started by hand,
+   publishes the zip on plugins.qgis.org (CI/CD variables `OSGEO_USER_NAME` and
+   `OSGEO_USER_PASSWORD`, protected tags).
 
 Locally: `make zip` builds a zip from the working tree, `make package` builds it with qgis-plugin-ci,
 `make deploy` unzips it into a QGIS plugins folder.

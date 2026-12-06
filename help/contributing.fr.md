@@ -121,13 +121,17 @@ MkDocs est limité aux versions 1.x : MkDocs 2 ne fonctionne pas avec Material.
 ## Publier une version
 
 1. Ajoutez une section `## X.Y.Z - AAAA-MM-JJ` à `CHANGELOG.md` et mettez `version=X.Y.Z` dans
-   `metadata.txt`.
+   `metadata.txt`. Dans la section, utilisez des lignes `Added:`, `Changed:`, `Fixed:`…, pas des
+   titres `###` : qgis-plugin-ci, qui recopie les dernières versions dans le `changelog` de
+   `metadata.txt`, arrête une section au premier `##`.
 2. Commitez et poussez, attendez un pipeline vert, puis posez le tag `X.Y.Z` et poussez-le sur GitLab
    Huma-Num.
 3. La CI construit le zip avec [qgis-plugin-ci](https://opengisch.github.io/qgis-plugin-ci/) (job
-   `package`, zip dans les artefacts du job). Le job `release:plugins.qgis.org`, lancé à la main, le
-   publie sur plugins.qgis.org (variables CI/CD `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD`, tags
-   protégés).
+   `package`) et crée la release GitLab du tag (job `release:gitlab`) : notes de version tirées de
+   `CHANGELOG.md`, et lien direct vers le zip de l'extension (le bouton « Télécharger » d'un job
+   zippe ses artefacts, d'où un zip dans un zip). Le job `release:plugins.qgis.org`, lancé à la
+   main, publie le zip sur plugins.qgis.org (variables CI/CD `OSGEO_USER_NAME` et
+   `OSGEO_USER_PASSWORD`, tags protégés).
 
 En local : `make zip` construit un zip depuis le dossier de travail, `make package` le construit avec
 qgis-plugin-ci, `make deploy` le décompresse dans un dossier d'extensions de QGIS.

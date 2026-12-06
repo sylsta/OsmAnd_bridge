@@ -103,6 +103,30 @@ package:
     name: "OsmAnd_bridge_${CI_COMMIT_TAG}"
     paths:
       - "OsmAnd_bridge.*.zip"
+    # kept: the GitLab release (release:gitlab) links to this zip
+    expire_in: never
+
+# GitLab release of the tag, with a direct link to the plugin zip. The "Download" button
+# of a job zips its artifacts (zip in a zip): the link serves the plugin zip itself.
+# Release notes: the section of the tag in CHANGELOG.md.
+release:gitlab:
+  stage: package
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  needs: ["package"]
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - awk -v tag="$CI_COMMIT_TAG" '$0 ~ "^## " tag "( |$)" {on=1; next} on && /^## / {exit} on' CHANGELOG.md > release_notes.md
+    - test -s release_notes.md || echo "See CHANGELOG.md" > release_notes.md
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: "OsmAnd bridge $CI_COMMIT_TAG"
+    description: ./release_notes.md
+    assets:
+      links:
+        - name: "OsmAnd_bridge.${CI_COMMIT_TAG}.zip"
+          url: "${CI_PROJECT_URL}/-/jobs/artifacts/${CI_COMMIT_TAG}/raw/OsmAnd_bridge.${CI_COMMIT_TAG}.zip?job=package"
+          link_type: package
 
 # Publish on plugins.qgis.org: manual, on tags only.
 # Needs the masked CI/CD variables OSGEO_USER_NAME and OSGEO_USER_PASSWORD.

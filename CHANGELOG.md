@@ -2,13 +2,13 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-`qgis-plugin-ci` reads this file to fill the `changelog` of `metadata.txt` when packaging: add a `## X.Y.Z - YYYY-MM-DD` section before tagging a release.
+`qgis-plugin-ci` reads this file to fill the `changelog` of `metadata.txt` when packaging: add a `## X.Y.Z - YYYY-MM-DD` section before tagging a release. Inside a section, write `Added:`, `Changed:`, `Fixed:`… lines, not `###` headings: qgis-plugin-ci ends a section at the first `##`, so a `### Added` heading would empty it.
 
 <!-- the documentation (help/changelog.*.md) includes this file between the two markers -->
 <!-- --8<-- [start:changelog] -->
 ## 2.5.0 - 2026-12-05
 
-### Added
+Added:
 
 - Favorites and itinerary already in the current project with the same content (SHA-1 kept on the layers, property `osmand_bridge/source_sha1`) are not ticked by default; AV notes already in the project are not imported again, only the new ones (the box is unticked when there is none)
 - Tracks already imported into the current project are greyed out in the tracks table (tooltip) and not selected by default. The imported layers keep the file they come from (layer custom property `osmand_bridge/source`); for projects made by former versions, recorded tracks are recognised by their layer names
@@ -17,7 +17,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - Tracks, favorites and map markers keep the colour chosen in OsmAnd (`osmand_color`), and tracks their width (`osmand_width`: thin, medium, bold or 1 to 24 px, converted to millimetres), read on each track or for the whole GPX file (`<gpx><extensions>`, which GDAL does not read)
 - "Import the track points" check box in the import window (ticked by default, remembered from one import to the next): unticked, only the track lines are imported, without the layers of the recorded positions
 
-### Changed
+Changed:
 
 - The project is no longer saved by the import (before and after it): the layers are added, the user saves the project when he wants
 - The map is zoomed on the imported data only in a project that had no layers; otherwise the final message offers a "Zoom to the imported data" button
@@ -32,7 +32,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - The "Select all" and "Clear selection" buttons have icons of their own (check mark and cross), the same on every system
 - "Select all" is greyed out when every track is selected, "Clear selection" when none is; a click in the tracks table selects the whole row
 
-### Fixed
+Fixed:
 
 - KDE: the folder choosers of the import window had no "New folder" button, and "Open" did nothing once inside a folder: they now ask for folders only (`ShowDirsOnly`), so that KDE shows its folder chooser
 - The folder choosers of the import window open in the last folder chosen in the plugin (or the home folder), no longer in the last folder chosen anywhere in QGIS: when that folder had been deleted, KDE showed its name in the "Name" field, and "Open" returned the missing folder
@@ -45,7 +45,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ## 2.4.0 - 2026-10-04
 
-### Changed
+Changed:
 
 - Project restructured following the Oslandia QGIS plugin template: plugin code in the `OsmAnd_bridge/` package (`gui/`, `core/`, `toolbelt/`, `resources/`)
 - Settings are stored with QgsSettings instead of `settings.json`, so they are kept across plugin updates
@@ -56,7 +56,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 - When several OsmAnd folders are found, they are sorted by the modification date of their `itinerary.gpx` (rewritten by OsmAnd at every start-up): the most recently used folder comes first and is preselected; the date is shown in the list
 - When several OsmAnd folders are found on the device, a list shows each path and what it holds, the best one preselected, so the user picks the folder to import from
 
-### Fixed
+Fixed:
 
 - Russian and Greek translations: waypoints and route points went to the same layer group
 - Recorded tracks stored by OsmAnd in monthly sub-folders (`tracks/rec/2026-12/`) are listed and imported
