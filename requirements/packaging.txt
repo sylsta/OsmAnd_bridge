@@ -1,2 +1,2 @@
-# Build the plugin zip and publish it on plugins.qgis.org
+# Build the plugin zip (the upload to plugins.qgis.org: scripts/upload_plugins_qgis.py)
 qgis-plugin-ci>=2.8

@@ -114,7 +114,20 @@ Puis vérifier :
 ## 6. Publier sur plugins.qgis.org
 
 Dans le pipeline du tag, cliquer sur ▶ du job `release:plugins.qgis.org` (manuel exprès, pour avoir
-testé le zip avant).
+testé le zip avant). Il envoie sur plugins.qgis.org le zip du job `package`, celui qu'on a testé,
+avec `scripts/upload_plugins_qgis.py`.
+
+Le journal du job affiche d'abord les variables de proxy présentes et les adresses de
+plugins.qgis.org, puis `Uploaded: plugin …, version …`. En cas d'échec :
+
+- `OSGEO_USER_NAME and OSGEO_USER_PASSWORD are empty` : le tag n'est pas protégé (étape 0) ;
+- `HTTP error 401` ou `403` : identifiants OSGeo faux ;
+- `Refused by the server: …` : le message de plugins.qgis.org (version déjà publiée,
+  `metadata.txt` refusé…) ;
+- `Connection failed: …` : le runner n'atteint pas plugins.qgis.org ; si le journal dit
+  `Proxy variables set: none`, il n'a pas d'accès Internet : voir avec Huma-Num.
+
+Relancer le job (bouton *Retry*) ne refait pas le zip : on peut le relancer sans risque.
 
 Selon le statut du compte sur plugins.qgis.org, la version est visible tout de suite ou après
 validation par un modérateur.

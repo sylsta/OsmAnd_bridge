@@ -137,9 +137,11 @@ release:plugins.qgis.org:
   rules:
     - if: $CI_COMMIT_TAG
       when: manual
+  # Uploads the zip of the job package. Not "qgis-plugin-ci release": its
+  # xmlrpc.client ignores HTTPS_PROXY and fails with "Network is unreachable"
+  # on a runner that reaches the Internet through a proxy.
   script:
-    - python -m pip install -U -r requirements/packaging.txt
-    - qgis-plugin-ci release ${CI_COMMIT_TAG} --osgeo-username "$OSGEO_USER_NAME" --osgeo-password "$OSGEO_USER_PASSWORD"
+    - python scripts/upload_plugins_qgis.py "OsmAnd_bridge.${CI_COMMIT_TAG}.zip"
 
 # -- Mirror to GitHub ---------------------------------------------------------
 
