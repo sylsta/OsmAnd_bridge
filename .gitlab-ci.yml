@@ -150,6 +150,8 @@ release:gitlab:
     - git clone --mirror https://gitlab.huma-num.fr/sthery/OsmAnd_bridge.git
     - cd OsmAnd_bridge.git
     - git remote set-url --push origin git@github.com:sylsta/OsmAnd_bridge.git
+    # "clone --mirror" makes every push a mirror push, which refuses refspecs
+    - git config remote.origin.mirror false
 
 # Branches: at each push on main, independent from lint and tests. No tag
 # here: a tag reaching GitHub publishes the plugin (.github/workflows/release.yml).
