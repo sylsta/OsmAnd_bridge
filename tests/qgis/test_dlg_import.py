@@ -38,6 +38,8 @@ class TestImportDialog(unittest.TestCase):
 
     def tearDown(self):
         PlgOptionsManager.set_value_from_key("import_track_points", True)
+        PlgOptionsManager.set_value_from_key("last_osmand_folder", "")
+        PlgOptionsManager.set_value_from_key("last_destination_folder", "")
         self.dialog.release_device_files()
         self.dialog.close()
         self.dialog.deleteLater()
@@ -182,6 +184,28 @@ class TestImportDialog(unittest.TestCase):
             self.assertIn("4", self.dialog.cB_AVnotes.toolTip())
         finally:
             project.removeAllMapLayers()
+
+    def test_start_folders(self):
+        """The folder choosers open in the last folder chosen in the plugin, never in a deleted one."""
+        import os
+
+        home = os.path.expanduser("~")
+        # a folder chosen once, deleted since (e.g. a test destination "fe")
+        PlgOptionsManager.set_value_from_key("last_destination_folder", str(Path(self.dest.name) / "fe"))
+        dialog = OsmAndBridgeImportDialog()
+        self.assertEqual(dialog.QgsFW_dest_path.defaultRoot(), home)
+        self.assertEqual(dialog.QgsFW_osmand_root_path.defaultRoot(), home)
+        dialog.deleteLater()
+
+        # choosing folders: remembered for the next import
+        self.dialog.QgsFW_dest_path.setFilePath(self.dest.name)
+        self.dialog.destination_changed()
+        self.open_folder(str(DIR_OSMAND_FILES))
+        self.assertEqual(self.dialog.QgsFW_dest_path.defaultRoot(), self.dest.name)
+        other = OsmAndBridgeImportDialog()
+        self.assertEqual(other.QgsFW_dest_path.defaultRoot(), self.dest.name)
+        self.assertEqual(Path(other.QgsFW_osmand_root_path.defaultRoot()), DIR_OSMAND_FILES)
+        other.deleteLater()
 
     def test_folder_without_data(self):
         with tempfile.TemporaryDirectory() as empty:

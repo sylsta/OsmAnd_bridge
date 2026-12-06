@@ -27,6 +27,10 @@ class PlgSettingsStructure:
 
     # import window: last choice of the "Import the track points" check box
     import_track_points: bool = True
+    # import window: last folders chosen, where the folder choosers open (see
+    # OsmAndBridgeImportDialog.start_folder): the plugin keeps its own, valid, start folders
+    last_osmand_folder: str = ""
+    last_destination_folder: str = ""
 
     # "don't show this message again" checkboxes
     hide_unstable_warning_message: bool = False

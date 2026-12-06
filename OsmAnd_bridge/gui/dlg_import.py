@@ -181,6 +181,12 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.QgsFW_osmand_root_path.fileChanged.connect(self.osmand_root_path_changed)
         self.QgsFW_dest_path.setStorageMode(QgsFileWidget.StorageMode.GetDirectory)
         self.QgsFW_dest_path.fileChanged.connect(self.destination_changed)
+        # Start folders of the two folder choosers. Without one, QgsFileWidget opens the last
+        # folder chosen anywhere in QGIS (setting UI/lastFileNameWidgetDir, shared by all
+        # its widgets): if that folder was deleted since, Qt opens its parent with the
+        # deleted name in the "Name" field (KDE), and "Open" returns that missing folder.
+        self.QgsFW_osmand_root_path.setDefaultRoot(self.start_folder("last_osmand_folder"))
+        self.QgsFW_dest_path.setDefaultRoot(self.start_folder("last_destination_folder"))
 
         # Track points: the choice is remembered from one import to the next
         self.cB_track_points.setChecked(
@@ -731,9 +737,27 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
                 selection_model.select(model.index(row, 0), flags)
         self.enable_ok_button()
 
+    @staticmethod
+    def start_folder(key: str) -> str:
+        """Folder where a folder chooser opens: the last one chosen in the plugin, if it still exists.
+
+        :param key: plugin setting holding the last folder ("last_osmand_folder"...)
+        :return: that folder, or the home folder
+        """
+        folder = PlgOptionsManager.get_value_from_key(key, default="", exp_type=str) or ""
+        return folder if folder and os.path.isdir(folder) else os.path.expanduser("~")
+
+    def _remember_folder(self, key: str, widget) -> None:
+        """Remember a chosen folder as the start folder of its chooser (next time too)."""
+        folder = widget.filePath()
+        if folder and os.path.isdir(folder):
+            PlgOptionsManager.set_value_from_key(key, folder)
+            widget.setDefaultRoot(folder)
+
     def destination_changed(self):
         if not os.path.exists(os.path.dirname(self.QgsFW_dest_path.filePath())):
             QgsMessageLog.logMessage(self.tr("Not a valid output file path."), self.plugin_name, level=Qgis.Critical)
+        self._remember_folder("last_destination_folder", self.QgsFW_dest_path)
         self.enable_ok_button()
 
     def osmand_root_path_changed(self) -> None:
@@ -743,6 +767,8 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.update_selection_buttons()
         self.cB_track_points.setEnabled(False)
         self.imported_tracks = set()
+        if self.device_source is None:  # a folder chosen by the user, not the copy of a phone
+            self._remember_folder("last_osmand_folder", self.QgsFW_osmand_root_path)
 
         if not os.path.isdir(self.QgsFW_osmand_root_path.filePath()):
             QgsMessageLog.logMessage(self.tr("Not a valid directory."), self.plugin_name, level=Qgis.Critical)
