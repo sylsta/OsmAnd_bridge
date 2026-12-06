@@ -48,7 +48,6 @@ i18n-compile:
 changelog:
 	python3 scripts/update_metadata_changelog.py
 
-# "python3 -m" puts the repository root on the Python path (help/add_date.py)
 docs:
 	python3 -m mkdocs build --strict
 

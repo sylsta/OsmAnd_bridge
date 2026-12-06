@@ -1,22 +1,13 @@
-from datetime import UTC, datetime
+"""MkDocs hook: "Page generated on …" at the bottom of each page (see hooks: in mkdocs.yml).
 
-from markdown.extensions import Extension
-from markdown.postprocessors import Postprocessor
+A hook, not a Markdown extension: Python-Markdown also runs the postprocessors of
+its extensions on the title of each heading for the table of contents, so the
+date was added to every entry of the table of contents.
+"""
 
-
-class GeneratedDatePostprocessor(Postprocessor):
-    def run(self, text):
-        now = datetime.now(UTC).strftime("%Y-%m-%d %H:%M UTC")
-        # postprocessors work on the HTML output: write HTML, not Markdown
-        footer = f"\n<hr>\n<p><small><em>Page generated on: {now}</em></small></p>"
-
-        return text + footer
+from datetime import datetime, timezone
 
 
-class GeneratedDateExtension(Extension):
-    def extendMarkdown(self, md):
-        md.postprocessors.register(GeneratedDatePostprocessor(), "generated_date", 27)
-
-
-def makeExtension(**kwargs):
-    return GeneratedDateExtension(**kwargs)
+def on_page_content(html, page, config, files):
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    return f"{html}\n<hr>\n<p><small><em>Page generated on: {now}</em></small></p>\n"

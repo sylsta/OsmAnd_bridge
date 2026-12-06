@@ -79,8 +79,18 @@ class TestChangelog(unittest.TestCase):
         # idempotent
         self.assertEqual(script.updated_metadata(text, script.read_releases(CHANGELOG)), text)
 
+    def test_citation(self):
+        text = 'cff-version: 1.2.0\nversion: 2.4.0\ndate-released: "2026-10-04"\ntitle: "X"\n'
+        updated = script.updated_citation(text, "2.5.0", "2026-12-05")
+        self.assertIn("\nversion: 2.5.0\n", updated)
+        self.assertIn('\ndate-released: "2026-12-05"\n', updated)
+        self.assertIn("cff-version: 1.2.0\n", updated)
+        self.assertEqual(script.updated_citation(updated, "2.5.0", "2026-12-05"), updated)
+        with self.assertRaises(ValueError):
+            script.updated_citation('title: "X"\n', "2.5.0", "2026-12-05")
+
     def test_repository_in_sync(self):
-        """metadata.txt: version and changelog match CHANGELOG.md (run `make changelog` if not)."""
+        """metadata.txt and CITATION.cff match CHANGELOG.md (run `make changelog` if not)."""
         result = subprocess.run([sys.executable, str(SCRIPT), "--check"], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
 

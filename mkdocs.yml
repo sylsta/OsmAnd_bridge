@@ -1,7 +1,6 @@
 # OsmAnd bridge documentation — MkDocs + Material + static-i18n, published on Read the Docs.
 # Build:   python3 -m mkdocs build --strict   (or: make docs)
 # Preview: python3 -m mkdocs serve            (or: make docs-serve)
-# "python3 -m" is needed: it puts the repository root on the Python path, for help/add_date.py.
 
 site_name: "OsmAnd bridge – QGIS plugin documentation"
 site_description: "Import tracks, favorites, itinerary and AV notes from OsmAnd (Android) into QGIS"
@@ -86,7 +85,10 @@ markdown_extensions:
   - pymdownx.emoji:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
-  - help.add_date
+
+# "Page generated on …" at the bottom of each page
+hooks:
+  - help/add_date.py
 
 plugins:
   - search

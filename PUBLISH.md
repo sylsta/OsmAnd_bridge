@@ -67,7 +67,8 @@ Sur GitHub, dans `sylsta/OsmAnd_bridge` :
 
 3. Dans `OsmAnd_bridge/metadata.txt`, mettre `version=X.Y.Z`.
 
-4. Recopier le CHANGELOG dans `metadata.txt` (avec les dates) :
+4. Recopier le CHANGELOG dans `metadata.txt` (avec les dates), et la version et sa date dans
+   `CITATION.cff` :
 
    ```
    make changelog

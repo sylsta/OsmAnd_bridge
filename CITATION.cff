@@ -1,0 +1,46 @@
+# How to cite OsmAnd bridge. version and date-released are written by
+# "make changelog" from CHANGELOG.md (a unit test checks them).
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata from this file."
+type: software
+title: "OsmAnd bridge"
+abstract: >-
+  QGIS plugin (QGIS 3 and 4) that imports tracks, favorites, itinerary and audiovisual
+  notes from OsmAnd on an Android device. Data are organized by type (points/lines) and
+  audiovisual notes (sounds, pictures and movies) are downloaded and spatialised.
+  Geographical data are stored in a GeoPackage file while audiovisual notes are stored
+  in their original file format.
+authors:
+  - given-names: Sylvain
+    family-names: Théry
+    email: sylvain.thery@cnrs.fr
+    affiliation: "CNRS - UMR 5281 ART-Dev"
+    orcid: "https://orcid.org/0000-0001-5511-7343"
+    website: "https://cv.hal.science/sylvain-thery"
+version: 2.5.1
+date-released: "2026-12-06"
+doi: 10.13140/RG.2.2.25138.16325
+identifiers:
+  - type: doi
+    value: 10.13140/RG.2.2.25138.16325
+    description: "DOI of the software (all versions)"
+  - type: url
+    value: "https://gitlab.huma-num.fr/sthery/OsmAnd_bridge"
+    description: "Main repository (GitLab Huma-Num)"
+  - type: url
+    value: "https://plugins.qgis.org/plugins/OsmAnd_bridge/"
+    description: "Page on the QGIS plugins repository"
+repository-code: "https://github.com/sylsta/OsmAnd_bridge"
+url: "https://plugins.qgis.org/plugins/OsmAnd_bridge/"
+license: GPL-3.0-or-later
+keywords:
+  - QGIS
+  - QGIS plugin
+  - OsmAnd
+  - Android
+  - GPS
+  - GNSS
+  - OpenStreetMap
+  - GPX
+  - audiovisual notes
+  - ground survey

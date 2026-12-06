@@ -2,11 +2,13 @@
 
 """Write the changelog of metadata.txt from CHANGELOG.md, with the release dates.
 
+It also writes the version and date of the last release into CITATION.cff.
+
 qgis-plugin-ci can fill the changelog of metadata.txt itself, but only with
 "Version X.Y.Z:" lines, without dates: it is disabled (changelog_include = false
 in setup.cfg) and this script writes it instead, before a release:
 
-    python scripts/update_metadata_changelog.py          # update metadata.txt
+    python scripts/update_metadata_changelog.py          # update metadata.txt and CITATION.cff
     python scripts/update_metadata_changelog.py --check  # fail if not up to date
 
 The unit tests run the check: CI fails when CHANGELOG.md was changed without
@@ -22,6 +24,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG = ROOT / "CHANGELOG.md"
 METADATA = ROOT / "OsmAnd_bridge" / "metadata.txt"
+CITATION = ROOT / "CITATION.cff"
 
 # "## 2.5.0 - 2026-12-05" (as qgis-plugin-ci reads it)
 _HEADING = re.compile(r"^## \[?(\d+\.\d+\.\d+)\]?\s*-\s*(\d{4}-\d{2}-\d{2})\s*$")
@@ -75,6 +78,15 @@ def updated_metadata(metadata_text: str, releases: list) -> str:
     return head + changelog_block(releases) + (("\n" + tail) if tail else "")
 
 
+def updated_citation(citation_text: str, version: str, date: str) -> str:
+    """CITATION.cff with its "version" and "date-released" set to the last release."""
+    for key, value in (("version", version), ("date-released", f'"{date}"')):
+        citation_text, count = re.subn(rf"^{key}:.*$", f"{key}: {value}", citation_text, flags=re.M)
+        if count != 1:
+            raise ValueError(f"CITATION.cff: expected one {key}: line, found {count}")
+    return citation_text
+
+
 def metadata_version(metadata_text: str) -> str:
     match = re.search(r"^version=(.*)$", metadata_text, re.M)
     return match.group(1).strip() if match else ""
@@ -98,14 +110,27 @@ def main() -> int:
         )
         return 1
     expected = updated_metadata(metadata, releases)
+    citation = CITATION.read_text(encoding="utf-8")
+    expected_citation = updated_citation(citation, releases[0][0], releases[0][1])
     if args.check:
-        if expected != metadata:
-            print("metadata.txt: changelog out of date, run scripts/update_metadata_changelog.py", file=sys.stderr)
+        stale = [
+            name
+            for name, current, wanted in (
+                ("metadata.txt (changelog)", metadata, expected),
+                ("CITATION.cff (version, date-released)", citation, expected_citation),
+            )
+            if current != wanted
+        ]
+        if stale:
+            print(f"Out of date: {', '.join(stale)}; run make changelog", file=sys.stderr)
             return 1
         return 0
     if expected != metadata:
         METADATA.write_text(expected, encoding="utf-8")
         print(f"{METADATA.relative_to(ROOT)}: changelog updated ({len(releases)} releases)")
+    if expected_citation != citation:
+        CITATION.write_text(expected_citation, encoding="utf-8")
+        print(f"{CITATION.relative_to(ROOT)}: version {releases[0][0]} of {releases[0][1]}")
     return 0
 
 
