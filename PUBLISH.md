@@ -30,5 +30,5 @@ que le metadata.txt de ce zip contient bien les notes de la 2.5.0 et de la 2.4.0
 
 Ensuite seulement, lance release:plugins.qgis.org.
 
-
-
+(.venv) sylter@verdanson:~/Cloud/gitlab.huma-num.fr/QGIS/OsmAnd_bridge$ pre-commit install
+pre-commit installed at .git/hooks/pre-commit
