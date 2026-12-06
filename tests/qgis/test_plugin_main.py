@@ -29,6 +29,8 @@ class TestEndOfImport(unittest.TestCase):
     def setUp(self):
         self.tmp_dir = tempfile.TemporaryDirectory()
         self.iface = mock.MagicMock()
+        # the simulated map needs a real CRS: QgsCoordinateTransform refuses a MagicMock
+        self.iface.mapCanvas().mapSettings().destinationCrs.return_value = QgsCoordinateReferenceSystem("EPSG:4326")
         self.plugin = OsmAndBridge(self.iface)
         self.plugin.crs = QgsCoordinateReferenceSystem("EPSG:4326")
         self.plugin.extent = null_rectangle()
