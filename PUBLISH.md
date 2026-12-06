@@ -8,11 +8,16 @@ CI : on ne pousse jamais dessus.
 
 Qui fait quoi :
 
-- **GitLab** teste, fabrique le zip et crée la release GitLab ;
-- **GitHub** publie sur plugins.qgis.org, car les runners de Huma-Num n'ont pas d'accès Internet
-  (`Network is unreachable`). Le job `sync_with_github` du pipeline du tag recopie le tag sur
-  GitHub, ce qui lance le workflow `.github/workflows/release.yml` ; sa publication attend ton
-  approbation.
+- **GitLab** teste, fabrique le zip et crée la release GitLab. Le job `sync_with_github` recopie
+  les branches sur GitHub à chaque push sur `main` ; le job `sync_tag_with_github` y recopie le
+  tag, seulement une fois `lint`, `test:unit` et `package` passés.
+- **GitHub** reçoit le tag, ce qui lance le workflow `.github/workflows/release.yml` : il crée la
+  release GitHub (notes du CHANGELOG et zip) et publie sur plugins.qgis.org, car les runners de
+  Huma-Num n'ont pas d'accès Internet (`Network is unreachable`).
+
+Sans approbation demandée sur GitHub (étape 0), tout est automatique après `git push origin X.Y.Z` :
+le zip part sur plugins.qgis.org sans avoir été testé à la main. Avec approbation, la publication
+attend qu'on ait testé le zip (étape 5).
 
 ## 0. Une seule fois : préparer GitLab et GitHub
 
@@ -27,7 +32,8 @@ Sur GitHub, dans `sylsta/OsmAnd_bridge` :
 
 1. *Settings → Actions → General* : Actions autorisées.
 2. *Settings → Environments → New environment* : nom `plugins.qgis.org` (exactement), puis :
-   - *Required reviewers* : soi-même ;
+   - *Required reviewers* : soi-même, pour approuver chaque publication ; sans, la publication est
+     automatique ;
    - *Deployment branches and tags* : *Selected branches and tags*, règle de **tag** `[0-9]*` ;
    - *Environment secrets* : `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD` (identifiants OSGeo, ceux
      de plugins.qgis.org).
@@ -113,7 +119,9 @@ Dans *Build → Pipelines*, le pipeline du tag lance `lint`, les tests, puis :
 
 - `package` : fabrique `OsmAnd_bridge.X.Y.Z.zip` ;
 - `release:gitlab` : crée la release GitLab, avec les notes de la version et un lien direct vers le
-  zip.
+  zip ;
+- `sync_tag_with_github` : recopie le tag sur GitHub, si `lint`, `test:unit` et `package` sont
+  passés ; sinon le tag reste sur GitLab et rien n'est publié.
 
 Récupérer le zip **seul** (le bouton « Télécharger » d'un job donne un zip contenant le zip) :
 
@@ -128,19 +136,23 @@ Puis vérifier :
 2. dans QGIS : *Extensions → Installer/Gérer les extensions → Installer depuis un ZIP*, puis un
    import réel.
 
-## 6. Publier sur plugins.qgis.org
+## 6. Release GitHub et plugins.qgis.org
 
 Sur GitHub, *Actions → Release on plugins.qgis.org*, ouvrir l'exécution du tag `X.Y.Z` (elle part
-dès que le job `sync_with_github` du pipeline du tag est passé) :
+dès que le job `sync_tag_with_github` est passé) :
 
-1. le job `package` refait le zip à partir du même tag, avec le même outil : contenu identique à
-   celui de GitLab ;
-2. le job `publish` attend : *Review deployments → plugins.qgis.org → Approve and deploy*, une fois
-   le zip de GitLab testé (étape 5). *Reject* l'annule.
+1. `package` refait le zip à partir du même tag, avec le même outil : contenu identique à celui de
+   GitLab ;
+2. `github-release` crée la release GitHub `X.Y.Z` : notes de la section du `CHANGELOG.md`, zip
+   joint. Relancé, il met à jour la release existante ;
+3. `publish` envoie le zip sur plugins.qgis.org. Avec approbation : *Review deployments →
+   plugins.qgis.org → Approve and deploy*, une fois le zip de GitLab testé (étape 5) ; *Reject*
+   l'annule.
 
-Pas d'exécution pour le tag ? GitHub n'en lance pas quand plus de trois tags arrivent d'un coup
-(premier passage du miroir, par exemple). La lancer à la main : *Run workflow*, champ *Tag* =
-`X.Y.Z`.
+Pas d'exécution pour le tag ? GitHub n'en lance pas quand plus de trois tags arrivent d'un coup.
+La lancer à la main : *Run workflow*, champ *Tag* = `X.Y.Z`. De même pour refaire seulement la
+release GitHub d'une version déjà publiée : *Run workflow*, puis *Reject* sur `publish` (ou laisser
+échouer : plugins.qgis.org refuse une version déjà publiée).
 
 Le journal du job `publish` affiche les variables de proxy présentes et les adresses de
 plugins.qgis.org, puis `Uploaded: plugin …, version …`. En cas d'échec :
@@ -183,8 +195,12 @@ Le tag est faux, ou la version doit être corrigée :
    git push origin X.Y.Z
    ```
 
-Le pipeline du nouveau tag le recopie sur GitHub (à la place de l'ancien) et relance la publication,
-qui attend de nouveau l'approbation.
+Le pipeline du nouveau tag le recopie sur GitHub, à la place de l'ancien, quand les tests sont
+passés ; le workflow met à jour la release GitHub et relance la publication.
+
+Pour abandonner la version (pas de nouveau tag), supprimer aussi sur GitHub la release (*Releases →
+X.Y.Z → Delete*) puis le tag (*Tags → X.Y.Z → Delete*) : le miroir ne recopie plus les
+suppressions de tags.
 
 ### Après la publication sur plugins.qgis.org : nouvelle version
 
@@ -194,6 +210,23 @@ version corrective `X.Y.(Z+1)` en reprenant la procédure depuis l'étape 1.
 Pour retirer une version publiée défectueuse : sur plugins.qgis.org, page de l'extension, onglet des
 versions, la supprimer (ou la marquer comme non approuvée) ; les utilisateurs se voient alors
 proposer la version précédente.
+
+### Release GitLab à la main
+
+Si le job `release:gitlab` a échoué (ou pour une ancienne version) : *Deploy → Releases → Create a
+new release* :
+
+1. *Tag name* : `X.Y.Z` (le tag existant) ;
+2. *Release title* : `OsmAnd bridge X.Y.Z` ;
+3. *Release notes* : coller la section `X.Y.Z` du `CHANGELOG.md` (sans la ligne `## X.Y.Z - …`) ;
+4. *Release assets → Add another link* : URL
+   `https://gitlab.huma-num.fr/sthery/OsmAnd_bridge/-/jobs/artifacts/X.Y.Z/raw/OsmAnd_bridge.X.Y.Z.zip?job=package`,
+   titre `OsmAnd_bridge.X.Y.Z.zip`, type *Package* ;
+5. *Create release*.
+
+Le lien ne marche que si le job `package` du tag a réussi (son zip est gardé sans limite). Sinon,
+relancer `package` dans le pipeline du tag, ou joindre le zip fabriqué en local (`make package`)
+dans les notes (*Attach a file*).
 
 ### Annuler la version avant le tag
 

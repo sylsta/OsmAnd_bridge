@@ -135,16 +135,9 @@ release:gitlab:
 
 # -- Mirror to GitHub ---------------------------------------------------------
 
-sync_with_github:
+.github_mirror: &github_mirror
   stage: github_sync
   image: alpine:latest
-  # independent from lint and tests: the mirror is always updated
-  needs: []
-  # also on tags: the tag reaches GitHub at once and starts the publication
-  # workflow there (.github/workflows/release.yml)
-  rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
-    - if: $CI_COMMIT_TAG
   before_script:
     - apk add --no-cache git openssh
     - mkdir -p ~/.ssh
@@ -153,11 +146,31 @@ sync_with_github:
     - ssh-keyscan github.com >> ~/.ssh/known_hosts
     - git config --global user.email "ci@gitlab.huma-num.fr"
     - git config --global user.name "GitLab CI"
-  script:
+    # fetched from GitLab, pushed to GitHub
     - git clone --mirror https://gitlab.huma-num.fr/sthery/OsmAnd_bridge.git
     - cd OsmAnd_bridge.git
     - git remote set-url --push origin git@github.com:sylsta/OsmAnd_bridge.git
-    - git push --mirror
+
+# Branches: at each push on main, independent from lint and tests. No tag
+# here: a tag reaching GitHub publishes the plugin (.github/workflows/release.yml).
+sync_with_github:
+  <<: *github_mirror
+  needs: []
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - git push --prune origin '+refs/heads/*:refs/heads/*'
+
+# The tag of a release, only once lint, unit tests and package have passed.
+# On GitHub, it creates the release and publishes on plugins.qgis.org.
+sync_tag_with_github:
+  <<: *github_mirror
+  needs: ["lint", "test:unit", "package"]
+  rules:
+    - if: $CI_COMMIT_TAG
+  script:
+    - git push --prune origin '+refs/heads/*:refs/heads/*'
+    - git push origin "+refs/tags/${CI_COMMIT_TAG}:refs/tags/${CI_COMMIT_TAG}"
 
 #crowdin_upload:
 #  stage: crowdin
