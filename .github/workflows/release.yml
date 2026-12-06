@@ -1,0 +1,72 @@
+# Publish a version on plugins.qgis.org.
+#
+# The GitLab Huma-Num runners cannot reach plugins.qgis.org ("Network is
+# unreachable", no proxy): the upload runs here, on the GitHub mirror. The tag
+# arrives with the job sync_with_github of the tag pipeline on GitLab.
+#
+# The job publish waits for an approval: environment "plugins.qgis.org"
+# (Settings > Environments) with a required reviewer and the secrets
+# OSGEO_USER_NAME and OSGEO_USER_PASSWORD. See PUBLISH.md.
+name: Release on plugins.qgis.org
+
+on:
+  push:
+    tags:
+      - "[0-9]+.[0-9]+.[0-9]+"
+  # GitHub sends no event when more than three tags are pushed at once:
+  # Actions > Release on plugins.qgis.org > Run workflow, with the tag
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to publish (X.Y.Z)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build the zip
+        run: |
+          python -m pip install -U -r requirements/packaging.txt
+          qgis-plugin-ci package "$TAG"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OsmAnd_bridge.${{ env.TAG }}
+          path: OsmAnd_bridge.${{ env.TAG }}.zip
+          if-no-files-found: error
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    environment: plugins.qgis.org
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ env.TAG }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@v4
+        with:
+          name: OsmAnd_bridge.${{ env.TAG }}
+      - name: Upload to plugins.qgis.org
+        env:
+          OSGEO_USER_NAME: ${{ secrets.OSGEO_USER_NAME }}
+          OSGEO_USER_PASSWORD: ${{ secrets.OSGEO_USER_PASSWORD }}
+        run: python scripts/upload_plugins_qgis.py "OsmAnd_bridge.$TAG.zip"

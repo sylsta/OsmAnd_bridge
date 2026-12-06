@@ -6,14 +6,31 @@ racine du dépôt local, dans l'environnement de développement (`make install-d
 Le dépôt de référence est **GitLab Huma-Num** (`origin`). GitHub n'est qu'un miroir mis à jour par la
 CI : on ne pousse jamais dessus.
 
-## 0. Une seule fois : préparer GitLab
+Qui fait quoi :
+
+- **GitLab** teste, fabrique le zip et crée la release GitLab ;
+- **GitHub** publie sur plugins.qgis.org, car les runners de Huma-Num n'ont pas d'accès Internet
+  (`Network is unreachable`). Le job `sync_with_github` du pipeline du tag recopie le tag sur
+  GitHub, ce qui lance le workflow `.github/workflows/release.yml` ; sa publication attend ton
+  approbation.
+
+## 0. Une seule fois : préparer GitLab et GitHub
 
 Dans le projet GitLab Huma-Num :
 
-1. *Settings → CI/CD → Variables* : créer `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD` (identifiants
-   OSGeo, ceux de plugins.qgis.org), cochées **Masked** et **Protected**.
-2. *Settings → Repository → Protected tags* : protéger le motif `[0-9]*`. Une variable *Protected*
-   n'est transmise qu'aux tags protégés : sans cela, la publication part sans identifiants et échoue.
+1. *Settings → Repository → Protected tags* : protéger le motif `[0-9]*`. La variable
+   `GITHUB_SSH_KEY` (miroir) est *Protected* : elle n'est transmise qu'aux branches et tags protégés.
+2. Les variables `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD` de *Settings → CI/CD → Variables* ne
+   servent plus : les supprimer.
+
+Sur GitHub, dans `sylsta/OsmAnd_bridge` :
+
+1. *Settings → Actions → General* : Actions autorisées.
+2. *Settings → Environments → New environment* : nom `plugins.qgis.org` (exactement), puis :
+   - *Required reviewers* : soi-même ;
+   - *Deployment branches and tags* : *Selected branches and tags*, règle de **tag** `[0-9]*` ;
+   - *Environment secrets* : `OSGEO_USER_NAME` et `OSGEO_USER_PASSWORD` (identifiants OSGeo, ceux
+     de plugins.qgis.org).
 
 ## 1. Préparer la version
 
@@ -113,26 +130,31 @@ Puis vérifier :
 
 ## 6. Publier sur plugins.qgis.org
 
-Dans le pipeline du tag, cliquer sur ▶ du job `release:plugins.qgis.org` (manuel exprès, pour avoir
-testé le zip avant). Il envoie sur plugins.qgis.org le zip du job `package`, celui qu'on a testé,
-avec `scripts/upload_plugins_qgis.py`.
+Sur GitHub, *Actions → Release on plugins.qgis.org*, ouvrir l'exécution du tag `X.Y.Z` (elle part
+dès que le job `sync_with_github` du pipeline du tag est passé) :
 
-Le journal du job affiche d'abord les variables de proxy présentes et les adresses de
+1. le job `package` refait le zip à partir du même tag, avec le même outil : contenu identique à
+   celui de GitLab ;
+2. le job `publish` attend : *Review deployments → plugins.qgis.org → Approve and deploy*, une fois
+   le zip de GitLab testé (étape 5). *Reject* l'annule.
+
+Pas d'exécution pour le tag ? GitHub n'en lance pas quand plus de trois tags arrivent d'un coup
+(premier passage du miroir, par exemple). La lancer à la main : *Run workflow*, champ *Tag* =
+`X.Y.Z`.
+
+Le journal du job `publish` affiche les variables de proxy présentes et les adresses de
 plugins.qgis.org, puis `Uploaded: plugin …, version …`. En cas d'échec :
 
-- `OSGEO_USER_NAME and OSGEO_USER_PASSWORD are empty` : le tag n'est pas protégé (étape 0) ;
+- `OSGEO_USER_NAME and OSGEO_USER_PASSWORD are empty` : secrets absents de l'environnement
+  `plugins.qgis.org` (étape 0) ;
 - `HTTP error 401` ou `403` : identifiants OSGeo faux ;
 - `Refused by the server: …` : le message de plugins.qgis.org (version déjà publiée,
   `metadata.txt` refusé…) ;
-- `Connection failed: …` : le runner n'atteint pas plugins.qgis.org ; si le journal dit
-  `Proxy variables set: none`, il n'a pas d'accès Internet : voir avec Huma-Num.
-
-Relancer le job (bouton *Retry*) ne refait pas le zip : on peut le relancer sans risque.
+- `Connection failed: …` : plugins.qgis.org injoignable ; réessayer plus tard
+  (*Re-run failed jobs*).
 
 Selon le statut du compte sur plugins.qgis.org, la version est visible tout de suite ou après
 validation par un modérateur.
-
-Le tag arrive sur GitHub au prochain push sur `main` (le miroir recopie aussi les tags).
 
 ## Revenir en arrière
 
@@ -140,6 +162,7 @@ Le tag arrive sur GitHub au prochain push sur `main` (le miroir recopie aussi le
 
 Le tag est faux, ou la version doit être corrigée :
 
+0. Sur GitHub, si l'exécution du tag attend l'approbation : *Review deployments → Reject*.
 1. Supprimer la release GitLab, si elle a été créée : *Deploy → Releases → X.Y.Z → Edit → Delete*
    (sinon GitLab refuse de recréer une release du même nom).
 2. Supprimer le tag, en local et sur GitLab :
@@ -160,7 +183,8 @@ Le tag est faux, ou la version doit être corrigée :
    git push origin X.Y.Z
    ```
 
-Si le tag était déjà arrivé sur GitHub, le prochain push sur `main` y recopie le nouveau.
+Le pipeline du nouveau tag le recopie sur GitHub (à la place de l'ancien) et relance la publication,
+qui attend de nouveau l'approbation.
 
 ### Après la publication sur plugins.qgis.org : nouvelle version
 

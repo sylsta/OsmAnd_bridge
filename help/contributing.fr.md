@@ -130,9 +130,10 @@ MkDocs est limité aux versions 1.x : MkDocs 2 ne fonctionne pas avec Material.
 3. La CI construit le zip avec [qgis-plugin-ci](https://opengisch.github.io/qgis-plugin-ci/) (job
    `package`) et crée la release GitLab du tag (job `release:gitlab`) : notes de version tirées de
    `CHANGELOG.md`, et lien direct vers le zip de l'extension (le bouton « Télécharger » d'un job
-   zippe ses artefacts, d'où un zip dans un zip). Le job `release:plugins.qgis.org`, lancé à la
-   main, publie le zip sur plugins.qgis.org (variables CI/CD `OSGEO_USER_NAME` et
-   `OSGEO_USER_PASSWORD`, tags protégés).
+   zippe ses artefacts, d'où un zip dans un zip). Le job `sync_with_github` recopie le tag sur le
+   miroir GitHub, où le workflow `Release on plugins.qgis.org` publie l'extension après
+   approbation (les runners de Huma-Num n'atteignent pas plugins.qgis.org). Détails dans
+   `PUBLISH.md`.
 
 En local : `make zip` construit un zip depuis le dossier de travail, `make package` le construit avec
 qgis-plugin-ci, `make deploy` le décompresse dans un dossier d'extensions de QGIS.

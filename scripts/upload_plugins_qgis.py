@@ -2,10 +2,10 @@
 
 """Upload the plugin zip to plugins.qgis.org (XML-RPC "plugin.upload").
 
-qgis-plugin-ci release does the same upload with xmlrpc.client, which ignores
-the HTTP(S)_PROXY variables: on a CI runner that reaches the Internet only
-through a proxy, it fails with "Network is unreachable". This script sends the
-same request with urllib, which uses them.
+Run by the GitHub workflow .github/workflows/release.yml (the GitLab Huma-Num
+runners cannot reach plugins.qgis.org). Same request as qgis-plugin-ci release,
+but sent with urllib, which uses the HTTP(S)_PROXY variables (xmlrpc.client
+does not), and with a report of the network to diagnose a failure.
 
     OSGEO_USER_NAME=... OSGEO_USER_PASSWORD=... \\
         python scripts/upload_plugins_qgis.py OsmAnd_bridge.2.5.0.zip
