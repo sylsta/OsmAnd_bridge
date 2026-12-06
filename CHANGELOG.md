@@ -34,6 +34,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/), and this
 
 ### Fixed
 
+- KDE: the folder choosers of the import window had no "New folder" button, and "Open" did nothing once inside a folder: they now ask for folders only (`ShowDirsOnly`), so that KDE shows its folder chooser
 - The folder choosers of the import window open in the last folder chosen in the plugin (or the home folder), no longer in the last folder chosen anywhere in QGIS: when that folder had been deleted, KDE showed its name in the "Name" field, and "Open" returned the missing folder
 - GDAL 4 readiness: creating the GeoPackage gives the same error whether GDAL exceptions are enabled or not
 - AV notes were not imported at all when the destination folder was the OsmAnd folder itself (each note was copied onto itself: `SameFileError`); a note file that cannot be copied no longer stops the other notes, and is listed with the files not imported

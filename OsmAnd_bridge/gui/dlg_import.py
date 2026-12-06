@@ -188,6 +188,13 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
         self.QgsFW_osmand_root_path.setDefaultRoot(self.start_folder("last_osmand_folder"))
         self.QgsFW_dest_path.setDefaultRoot(self.start_folder("last_destination_folder"))
 
+        # Folders only. QgsFileWidget opens its folder chooser without ShowDirsOnly: KDE then
+        # uses its generic file dialog in folder mode, which has no "New folder" button and
+        # whose "Open" does nothing once inside a folder. With ShowDirsOnly, KDE opens its
+        # folder chooser (KDirSelectDialog); other systems show folders only anyway.
+        for widget in (self.QgsFW_osmand_root_path, self.QgsFW_dest_path):
+            self.folders_only(widget)
+
         # Track points: the choice is remembered from one import to the next
         self.cB_track_points.setChecked(
             bool(PlgOptionsManager.get_value_from_key("import_track_points", default=True, exp_type=bool))
@@ -736,6 +743,16 @@ class OsmAndBridgeImportDialog(QtWidgets.QDialog, FORM_CLASS):
             if item is not None and is_recorded_track(item.text()) and item.text() not in self.imported_tracks:
                 selection_model.select(model.index(row, 0), flags)
         self.enable_ok_button()
+
+    @staticmethod
+    def folders_only(widget) -> None:
+        """Add QFileDialog.ShowDirsOnly to the options of a folder chooser (QgsFileWidget)."""
+        try:  # Qt6 — enums namespaced
+            show_dirs_only = QtWidgets.QFileDialog.Option.ShowDirsOnly
+        except AttributeError:  # Qt5
+            show_dirs_only = QtWidgets.QFileDialog.ShowDirsOnly
+        if hasattr(widget, "setOptions"):
+            widget.setOptions(widget.options() | show_dirs_only)
 
     @staticmethod
     def start_folder(key: str) -> str:

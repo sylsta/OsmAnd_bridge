@@ -207,6 +207,17 @@ class TestImportDialog(unittest.TestCase):
         self.assertEqual(Path(other.QgsFW_osmand_root_path.defaultRoot()), DIR_OSMAND_FILES)
         other.deleteLater()
 
+    def test_folder_choosers_show_folders_only(self):
+        """ShowDirsOnly: under KDE, the real folder chooser (with "New folder") is used."""
+        from qgis.PyQt.QtWidgets import QFileDialog
+
+        try:  # Qt6
+            show_dirs_only = QFileDialog.Option.ShowDirsOnly
+        except AttributeError:  # Qt5
+            show_dirs_only = QFileDialog.ShowDirsOnly
+        for widget in (self.dialog.QgsFW_osmand_root_path, self.dialog.QgsFW_dest_path):
+            self.assertTrue(widget.options() & show_dirs_only, widget.objectName())
+
     def test_folder_without_data(self):
         with tempfile.TemporaryDirectory() as empty:
             self.open_folder(empty)
