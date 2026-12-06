@@ -20,6 +20,9 @@ Sur plugins.qgis.org : selon ton statut sur le site, la nouvelle version est vis
 
 Si tu as protégé les tags (Protected tags), GitLab peut refuser la suppression par git push. Supprime-le alors dans l'interface : Code → Tags → 2.5.0 → Supprimer.
 
+git tag -d 2.5.0
+git push origin :refs/tags/2.5.0
+
 Repose-le sur le commit à jour et pousse-le :
 git pull
 git tag -a 2.5.0 -m "Version 2.5.0"
