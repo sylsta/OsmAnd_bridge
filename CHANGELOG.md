@@ -6,6 +6,12 @@ Before tagging a release, add a `## X.Y.Z - YYYY-MM-DD` section, then run `make 
 
 <!-- the documentation (help/changelog.*.md) includes this file between the two markers -->
 <!-- --8<-- [start:changelog] -->
+## 2.5.1 - 2026-12-06
+
+Fixed:
+
+- Version 2.5.0 was blocked by the security scan of plugins.qgis.org: the comtypes shipped for Windows contained an `exec()` call (Bandit B102), in a code path the plugin never uses. It is removed, and a unit test checks that the plugin contains no `exec()` nor `eval()`
+
 ## 2.5.0 - 2026-12-05
 
 Added:

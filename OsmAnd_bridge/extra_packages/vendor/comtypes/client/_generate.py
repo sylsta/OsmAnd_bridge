@@ -194,16 +194,13 @@ def _create_module(modulename: str, code: str) -> types.ModuleType:
     # `modulename` is 'comtypes.gen.xxx'
     stem = modulename.split(".")[-1]
     if comtypes.client.gen_dir is None:
-        # in memory system
-        import comtypes.gen as g
-
-        mod = types.ModuleType(modulename)
-        abs_gen_path = os.path.abspath(g.__path__[0])  # type: ignore
-        mod.__file__ = os.path.join(abs_gen_path, "<memory>")
-        exec(code, mod.__dict__)
-        sys.modules[modulename] = mod
-        setattr(g, stem, mod)
-        return mod
+        # OsmAnd bridge: the "in memory system" of upstream is removed. It ran the
+        # generated code with exec(), which plugins.qgis.org blocks (Bandit B102).
+        # _find_gen_dir() always returns a folder, so gen_dir is never None here.
+        raise RuntimeError(
+            "comtypes.client.gen_dir is None: in-memory generation is not available"
+            " in the comtypes shipped with OsmAnd bridge"
+        )
     # in file system
     with open(os.path.join(comtypes.client.gen_dir, f"{stem}.py"), "w") as ofi:
         print(code, file=ofi)
