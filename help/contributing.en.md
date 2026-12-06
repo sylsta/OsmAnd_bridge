@@ -120,9 +120,10 @@ MkDocs is pinned below version 2, which does not work with Material.
 ## Release
 
 1. Add a `## X.Y.Z - YYYY-MM-DD` section to `CHANGELOG.md` and set `version=X.Y.Z` in `metadata.txt`.
-   Inside the section, use `Added:`, `Changed:`, `Fixed:`… lines, not `###` headings:
-   qgis-plugin-ci, which copies the last versions into the `changelog` of `metadata.txt`, ends a
-   section at the first `##`.
+   Inside the section, use `Added:`, `Changed:`, `Fixed:`… lines, not `###` headings. Then run
+   `make changelog`: it writes the `changelog` of `metadata.txt` from `CHANGELOG.md`, with the
+   release dates (a unit test fails when they differ, or when the version of `metadata.txt` is
+   not the last one of `CHANGELOG.md`).
 2. Commit and push, wait for a green pipeline, then tag `X.Y.Z` and push the tag to GitLab Huma-Num.
 3. The CI builds the zip with [qgis-plugin-ci](https://opengisch.github.io/qgis-plugin-ci/)
    (`package` job) and creates the GitLab release of the tag (`release:gitlab` job): release notes

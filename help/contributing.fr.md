@@ -122,8 +122,9 @@ MkDocs est limité aux versions 1.x : MkDocs 2 ne fonctionne pas avec Material.
 
 1. Ajoutez une section `## X.Y.Z - AAAA-MM-JJ` à `CHANGELOG.md` et mettez `version=X.Y.Z` dans
    `metadata.txt`. Dans la section, utilisez des lignes `Added:`, `Changed:`, `Fixed:`…, pas des
-   titres `###` : qgis-plugin-ci, qui recopie les dernières versions dans le `changelog` de
-   `metadata.txt`, arrête une section au premier `##`.
+   titres `###`. Lancez ensuite `make changelog` : il écrit le `changelog` de `metadata.txt` à partir
+   de `CHANGELOG.md`, avec les dates de version (un test unitaire échoue s'ils diffèrent, ou si la
+   version de `metadata.txt` n'est pas la dernière du `CHANGELOG.md`).
 2. Commitez et poussez, attendez un pipeline vert, puis posez le tag `X.Y.Z` et poussez-le sur GitLab
    Huma-Num.
 3. La CI construit le zip avec [qgis-plugin-ci](https://opengisch.github.io/qgis-plugin-ci/) (job

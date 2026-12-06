@@ -2,7 +2,7 @@
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/), and this project adheres to [Semantic Versioning](https://semver.org/).
 
-`qgis-plugin-ci` reads this file to fill the `changelog` of `metadata.txt` when packaging: add a `## X.Y.Z - YYYY-MM-DD` section before tagging a release. Inside a section, write `Added:`, `Changed:`, `Fixed:`… lines, not `###` headings: qgis-plugin-ci ends a section at the first `##`, so a `### Added` heading would empty it.
+Before tagging a release, add a `## X.Y.Z - YYYY-MM-DD` section, then run `make changelog`: it copies this file, with the dates, into the `changelog` of `metadata.txt`. Inside a section, write `Added:`, `Changed:`, `Fixed:`… lines, not `###` headings.
 
 <!-- the documentation (help/changelog.*.md) includes this file between the two markers -->
 <!-- --8<-- [start:changelog] -->

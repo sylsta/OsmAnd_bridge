@@ -8,7 +8,7 @@ I18N_DIR = $(PLUGIN_DIR)/resources/i18n
 # Folder where the zip is unzipped by `make deploy` (a QGIS plugins folder)
 DEPLOY_DIR ?= ../plugin_qgis
 
-.PHONY: help install-dev lint test test-qgis i18n-update i18n-compile docs docs-serve zip package deploy clean
+.PHONY: help install-dev lint test test-qgis changelog i18n-update i18n-compile docs docs-serve zip package deploy clean
 
 help:
 	@echo "Please use \`make <target>' where <target> is one of"
@@ -16,6 +16,7 @@ help:
 	@echo "  lint          run pre-commit hooks (ruff, formatting...) on every file"
 	@echo "  test          run unit tests (no QGIS needed)"
 	@echo "  test-qgis     run tests that need QGIS (from a QGIS Python environment)"
+	@echo "  changelog     write the changelog of metadata.txt from CHANGELOG.md (with dates)"
 	@echo "  i18n-update   update .ts translation files from the sources (pylupdate5)"
 	@echo "  i18n-compile  compile .ts files into .qm files (lrelease)"
 	@echo "  docs          build the documentation in site/ (stops on any warning)"
@@ -43,6 +44,9 @@ i18n-update:
 
 i18n-compile:
 	cd $(I18N_DIR) && for f in *.ts; do lrelease $$f; done
+
+changelog:
+	python3 scripts/update_metadata_changelog.py
 
 # "python3 -m" puts the repository root on the Python path (help/add_date.py)
 docs:
