@@ -17,7 +17,6 @@
   <a href="https://doi.org/10.13140/RG.2.2.25138.16325"><img alt="DOI" src="https://img.shields.io/badge/DOI-10.13140%2FRG.2.2.25138.16325-blue"></a>
   <br>
   <a href="https://gitlab.huma-num.fr/sthery/OsmAnd_bridge/-/pipelines?ref=main"><img alt="CI" src="https://img.shields.io/gitlab/pipeline-status/sthery%2FOsmAnd_bridge?gitlab_url=https%3A%2F%2Fgitlab.huma-num.fr&branch=main&logo=gitlab&label=CI"></a>
-  <a href="https://gitlab.huma-num.fr/sthery/OsmAnd_bridge/-/pipelines?ref=main"><img alt="Coverage" src="https://img.shields.io/gitlab/pipeline-coverage/sthery%2FOsmAnd_bridge?gitlab_url=https%3A%2F%2Fgitlab.huma-num.fr&branch=main&job_name=test%3Aunit&label=coverage"></a>
   <a href="https://osmand-bridge.readthedocs.io/"><img alt="Documentation" src="https://img.shields.io/readthedocs/osmand-bridge?label=docs&logo=readthedocs&logoColor=white"></a>
   <a href="https://github.com/sylsta/OsmAnd_bridge/commits/main"><img alt="Last commit" src="https://img.shields.io/github/last-commit/sylsta/OsmAnd_bridge/main"></a>
 </p>
